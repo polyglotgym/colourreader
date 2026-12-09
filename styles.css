@@ -424,3 +424,45 @@ textarea {
 .hl-ga  { color: var(--cr-m); font-weight: 700; }
 .hl-wo  { color: var(--cr-e); font-weight: 700; }
 .hl-end { color: var(--cr-q); font-weight: 700; }
+
+/* Collapsible Colour Rules Drawer */
+.drawer-card {
+  padding: 0;
+}
+
+.drawer-summary {
+  padding: 14px 20px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  user-select: none;
+}
+
+.drawer-summary::-webkit-details-marker {
+  display: none;
+}
+
+.drawer-summary::before {
+  content: "▸ ";
+  margin-right: 6px;
+  color: var(--accent);
+}
+
+.drawer-card[open] .drawer-summary::before {
+  content: "▾ ";
+}
+
+.drawer-hint {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.drawer-body {
+  padding: 14px 20px 18px 20px;
+  border-top: 1px solid var(--border);
+}
+

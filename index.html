@@ -9,6 +9,7 @@
 <body>
 
 <div class="container">
+  <!-- 1. Language Selection -->
   <header>
     <div class="header-top">
       <div>
@@ -29,7 +30,13 @@
     <div class="lang-bar" id="lang-bar-new"></div>
   </header>
 
-  <!-- TTS & Playback Controls -->
+  <!-- 2. Coloured Text -->
+  <section class="card">
+    <div id="rendered-output" class="reader-box"></div>
+    <p class="notes" id="lang-notes"></p>
+  </section>
+
+  <!-- 3. TTS Controls -->
   <section class="card tts-card">
     <div class="tts-row">
       <div class="tts-buttons">
@@ -53,35 +60,35 @@
     <div id="tts-status" class="tts-status"></div>
   </section>
 
-  <!-- Colour Rules & Swatches -->
-  <section class="card">
-    <div class="master-row">
-      <label class="master-toggle-label">
-        <input type="checkbox" id="master-toggle" checked>
-        <span id="master-label">Colour text (master switch)</span>
-      </label>
-      <div class="master-actions">
-        <label id="russian-italics-wrap" class="sub-toggle" hidden>
-          <input type="checkbox" id="russian-italics-toggle">
-          <span>Italic view (hides т)</span>
-        </label>
-        <button type="button" id="reset-btn" class="secondary-btn">Reset defaults</button>
-      </div>
-    </div>
-    <div class="rules-list" id="rules-list"></div>
-  </section>
-
-  <!-- Rendered Reader Pane -->
-  <section class="card">
-    <div id="rendered-output" class="reader-box"></div>
-    <p class="notes" id="lang-notes"></p>
-  </section>
-
-  <!-- Editable Source Text -->
+  <!-- 4. Paste Box -->
   <section class="card">
     <label class="editor-label" for="source-editor">Edit or paste your own text (updates live):</label>
     <textarea id="source-editor"></textarea>
   </section>
+
+  <!-- 5. Colour Toggles (Collapsible Drawer) -->
+  <details class="card drawer-card">
+    <summary class="drawer-summary">
+      <span>Colour Rules & Swatches</span>
+      <span class="drawer-hint">Click to expand / collapse</span>
+    </summary>
+    <div class="drawer-body">
+      <div class="master-row">
+        <label class="master-toggle-label">
+          <input type="checkbox" id="master-toggle" checked>
+          <span id="master-label">Colour text (master switch)</span>
+        </label>
+        <div class="master-actions">
+          <label id="russian-italics-wrap" class="sub-toggle" hidden>
+            <input type="checkbox" id="russian-italics-toggle">
+            <span>Italic view (hides т)</span>
+          </label>
+          <button type="button" id="reset-btn" class="secondary-btn">Reset defaults</button>
+        </div>
+      </div>
+      <div class="rules-list" id="rules-list"></div>
+    </div>
+  </details>
 </div>
 
 <script src="engines-switchreader.js"></script>
