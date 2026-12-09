@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ColourReader — Rule-Based Language Colouring & TTS</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-top">
+      <div>
+        <h1 id="page-title">ColourReader</h1>
+        <p class="subtitle">Rule-based grammatical & phonetic colouring (no POS tagger) with native TTS.</p>
+      </div>
+      <div class="theme-switcher" role="group" aria-label="Reader theme">
+        <button type="button" class="theme-btn active" data-theme-val="dark">Dark</button>
+        <button type="button" class="theme-btn" data-theme-val="light">Light</button>
+        <button type="button" class="theme-btn" data-theme-val="sepia">Sepia</button>
+      </div>
+    </div>
+
+    <div class="lang-group-label">SwitchReader Classics</div>
+    <div class="lang-bar" id="lang-bar-classic"></div>
+
+    <div class="lang-group-label">Expanded Languages</div>
+    <div class="lang-bar" id="lang-bar-new"></div>
+  </header>
+
+  <!-- TTS & Playback Controls -->
+  <section class="card tts-card">
+    <div class="tts-row">
+      <div class="tts-buttons">
+        <button type="button" id="tts-play-btn" class="primary-btn">▶ Play</button>
+        <button type="button" id="tts-pause-btn" class="secondary-btn" disabled>⏸ Pause</button>
+        <button type="button" id="tts-stop-btn" class="secondary-btn" disabled>⏹ Stop</button>
+      </div>
+
+      <div class="tts-controls">
+        <label class="control-group">
+          <span>Speed: <strong id="tts-speed-val">1.0×</strong></span>
+          <input type="range" id="tts-speed" min="0.5" max="1.5" step="0.1" value="1.0">
+        </label>
+
+        <label class="control-group">
+          <span>Voice:</span>
+          <select id="tts-voice"></select>
+        </label>
+      </div>
+    </div>
+    <div id="tts-status" class="tts-status"></div>
+  </section>
+
+  <!-- Colour Rules & Swatches -->
+  <section class="card">
+    <div class="master-row">
+      <label class="master-toggle-label">
+        <input type="checkbox" id="master-toggle" checked>
+        <span id="master-label">Colour text (master switch)</span>
+      </label>
+      <div class="master-actions">
+        <label id="russian-italics-wrap" class="sub-toggle" hidden>
+          <input type="checkbox" id="russian-italics-toggle">
+          <span>Italic view (hides т)</span>
+        </label>
+        <button type="button" id="reset-btn" class="secondary-btn">Reset defaults</button>
+      </div>
+    </div>
+    <div class="rules-list" id="rules-list"></div>
+  </section>
+
+  <!-- Rendered Reader Pane -->
+  <section class="card">
+    <div id="rendered-output" class="reader-box"></div>
+    <p class="notes" id="lang-notes"></p>
+  </section>
+
+  <!-- Editable Source Text -->
+  <section class="card">
+    <label class="editor-label" for="source-editor">Edit or paste your own text (updates live):</label>
+    <textarea id="source-editor"></textarea>
+  </section>
+</div>
+
+<script src="engines-switchreader.js"></script>
+<script src="engines-new.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
