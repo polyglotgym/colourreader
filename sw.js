@@ -1,4 +1,4 @@
-const BUILD = "2026-12-10f";
+const BUILD = "2026-12-10g";
 const CACHE = "colourreader-" + BUILD;
 
 const REQUIRED = [
@@ -54,17 +54,20 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET") return;
-  if (new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  const isHtmlNav = request.mode === "navigate" && !/\.[a-z0-9]+$/i.test(url.pathname);
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const key = request.mode === "navigate" ? "./" : request;
+    const key = isHtmlNav ? "./" : request;
     const saved = await cache.match(key, { ignoreSearch: true });
     if (saved) return saved;
     try {
       return await fetch(request);
     } catch (e) {
-      if (request.mode === "navigate") {
+      if (isHtmlNav) {
         const home = await cache.match("index.html", { ignoreSearch: true });
         if (home) return home;
       }

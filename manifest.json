@@ -1,4 +1,5 @@
 {
+  "id": "/colourreader/",
   "name": "ColourReader",
   "short_name": "ColourReader",
   "description": "Rule-based grammatical & phonetic language colouring with native TTS.",

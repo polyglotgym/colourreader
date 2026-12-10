@@ -1,5 +1,5 @@
 (function() {
-  const APP_BUILD = "2026-12-10f";
+  const APP_BUILD = "2026-12-10g";
   const STORAGE_KEY = "colourreader-prefs-v1";
 
   const LANG_ACCENTS = {
