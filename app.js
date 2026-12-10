@@ -1,5 +1,5 @@
 (function() {
-  const APP_BUILD = "2026-12-10e";
+  const APP_BUILD = "2026-12-10f";
   const STORAGE_KEY = "colourreader-prefs-v1";
 
   const LANG_ACCENTS = {
@@ -1222,6 +1222,9 @@ function selectLanguage(key, switchToReader = false) {
     const classicBar = document.getElementById("lang-bar-classic");
     const newBar = document.getElementById("lang-bar-new");
     const langListAll = document.getElementById("lang-list-all");
+    const stampEl = document.getElementById("build-stamp");
+    if (stampEl) stampEl.textContent = "ColourReader PWA · Build " + APP_BUILD;
+
 
     Object.keys(ALL_LANGUAGES).forEach(key => {
       const lang = ALL_LANGUAGES[key];
