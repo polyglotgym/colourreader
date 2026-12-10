@@ -2,93 +2,259 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ColourReader — Rule-Based Language Colouring & TTS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#090d16">
+  <title>ColourReader — Rule-Based Language Colouring &amp; TTS</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-<div class="container">
-  <!-- 1. Language Selection -->
-  <header>
-    <div class="header-top">
-      <div>
-        <h1 id="page-title">ColourReader</h1>
-        <p class="subtitle">Rule-based grammatical & phonetic colouring (no POS tagger) with native TTS.</p>
-      </div>
-      <div class="theme-switcher" role="group" aria-label="Reader theme">
-        <button type="button" class="theme-btn active" data-theme-val="dark">Dark</button>
-        <button type="button" class="theme-btn" data-theme-val="light">Light</button>
-        <button type="button" class="theme-btn" data-theme-val="sepia">Sepia</button>
-      </div>
+<div class="app-shell">
+  <!-- Fixed Top App Bar -->
+  <header class="app-top-bar">
+    <div class="top-bar-left">
+      <h1 id="page-title">ColourReader</h1>
+      <span id="top-lang-badge" class="lang-badge">FR</span>
     </div>
-
-    <div class="lang-group-label">SwitchReader Classics</div>
-    <div class="lang-bar" id="lang-bar-classic"></div>
-
-    <div class="lang-group-label">Expanded Languages</div>
-    <div class="lang-bar" id="lang-bar-new"></div>
+    <div class="theme-switcher" role="group" aria-label="Reader theme">
+      <button type="button" class="theme-btn active" data-theme-val="dark">Dark</button>
+      <button type="button" class="theme-btn" data-theme-val="light">Light</button>
+      <button type="button" class="theme-btn" data-theme-val="sepia">Sepia</button>
+    </div>
   </header>
 
-  <!-- 2. Coloured Text -->
-  <section class="card">
-    <div id="rendered-output" class="reader-box"></div>
-    <p class="notes" id="lang-notes"></p>
-  </section>
+  <!-- ═══════════════════════════════════════════════════════════════
+       VIEW 1: LANGUAGES (SwitchReader-style Home Grid)
+       ═══════════════════════════════════════════════════════════════ -->
+  <!-- VIEW 1: LANGUAGES -->
+  <main class="view-pane" id="view-langs" hidden>
+    <p class="view-intro">Choose a language to open its grammar &amp; phonetic reader.</p>
+    <div class="lang-grid" id="lang-list-all"></div>
+  </main>
 
-  <!-- 3. TTS Controls -->
-  <section class="card tts-card">
-    <div class="tts-row">
-      <div class="tts-buttons">
-        <button type="button" id="tts-play-btn" class="primary-btn">▶ Play</button>
-        <button type="button" id="tts-pause-btn" class="secondary-btn" disabled>⏸ Pause</button>
-        <button type="button" id="tts-stop-btn" class="secondary-btn" disabled>⏹ Stop</button>
+  <!-- ═══════════════════════════════════════════════════════════════
+       VIEW 2: READER & TTS DECK
+       ═══════════════════════════════════════════════════════════════ -->
+  <main class="view-pane" id="view-reader">
+    <div id="wiki-source-bar" class="wiki-source-bar" hidden></div>
+
+    <section class="card reader-card-wrap">
+      <div id="blind-curtain" class="blind-curtain" hidden>
+        <div class="blind-icon">🎧</div>
+        <div class="blind-title">Blind Listening Mode (Full Curtain)</div>
+        <p class="blind-sub">Press <strong>Play</strong> below to listen to sentence <span id="blind-sent-num">1</span>, then reveal the full text.</p>
+        <button type="button" id="reveal-all-btn" class="primary-btn">👁 Reveal All Text</button>
       </div>
 
-      <div class="tts-controls">
-        <label class="control-group">
-          <span>Speed: <strong id="tts-speed-val">1.0×</strong></span>
-          <input type="range" id="tts-speed" min="0.5" max="1.5" step="0.1" value="1.0">
-        </label>
+      <div id="rendered-output" class="reader-box"></div>
+      <div id="translation-box" class="translation-box" hidden></div>
+      <p class="notes" id="lang-notes"></p>
+    </section>
 
-        <label class="control-group">
-          <span>Voice:</span>
-          <select id="tts-voice"></select>
-        </label>
-      </div>
-    </div>
-    <div id="tts-status" class="tts-status"></div>
-  </section>
-
-  <!-- 4. Paste Box -->
-  <section class="card">
-    <label class="editor-label" for="source-editor">Edit or paste your own text (updates live):</label>
-    <textarea id="source-editor"></textarea>
-  </section>
-
-  <!-- 5. Colour Toggles (Collapsible Drawer) -->
-  <details class="card drawer-card">
-    <summary class="drawer-summary">
-      <span>Colour Rules & Swatches</span>
-      <span class="drawer-hint">Click to expand / collapse</span>
-    </summary>
-    <div class="drawer-body">
-      <div class="master-row">
-        <label class="master-toggle-label">
-          <input type="checkbox" id="master-toggle" checked>
-          <span id="master-label">Colour text (master switch)</span>
-        </label>
-        <div class="master-actions">
-          <label id="russian-italics-wrap" class="sub-toggle" hidden>
-            <input type="checkbox" id="russian-italics-toggle">
-            <span>Italic view (hides т)</span>
-          </label>
-          <button type="button" id="reset-btn" class="secondary-btn">Reset defaults</button>
+    <!-- Compact Mobile TTS & Study Controls -->
+    <section class="card tts-card">
+      <div class="tts-transport-row">
+        <div class="tts-buttons">
+          <button type="button" id="tts-prev-btn" class="circle-btn" title="Previous sentence" aria-label="Previous sentence">⏮</button>
+          <button type="button" id="tts-play-btn" class="circle-btn play" title="Play" aria-label="Play">▶</button>
+          <button type="button" id="tts-pause-btn" class="circle-btn" title="Pause" aria-label="Pause" disabled>⏸</button>
+          <button type="button" id="tts-next-btn" class="circle-btn" title="Next sentence" aria-label="Next sentence">⏭</button>
+          <button type="button" id="tts-stop-btn" class="circle-btn" title="Stop" aria-label="Stop" disabled>⏹</button>
         </div>
+        <span id="tts-counter" class="tts-counter">0 / 0</span>
       </div>
-      <div class="rules-list" id="rules-list"></div>
+
+      <div class="quick-actions-row">
+        <button type="button" id="wiki-sent-btn" class="secondary-btn" title="Fetch a single random Wikipedia sentence">🎯 Random Sent</button>
+        <button type="button" id="wiki-random-btn" class="secondary-btn" title="Fetch a cleaned multi-paragraph Wikipedia article">🎲 Random Article</button>
+        <button type="button" id="reveal-current-btn" class="primary-btn" hidden>👁 Reveal Sentence</button>
+      </div>
+
+      <div class="study-actions">
+        <button type="button" id="save-sent-btn" class="secondary-btn" title="Save active sentence to your Review Pile">⭐ Save</button>
+        <button type="button" id="translate-sent-btn" class="secondary-btn" title="Translate active sentence into English">🌐 Translate</button>
+        <button type="button" id="copy-parallel-btn" class="secondary-btn" title="Copy entire passage as alternating target/English lines">📋 Parallel</button>
+        <a id="google-translate-link" class="secondary-btn" href="#" target="_blank" rel="noopener noreferrer">Google ↗</a>
+      </div>
+      <div id="tts-status" class="tts-status"></div>
+    </section>
+
+    <!-- Collapsible Text Source Editor -->
+    <details class="card drawer-card" id="source-drawer">
+      <summary class="drawer-summary">
+        <span>✏️ Text Source &amp; Paste</span>
+        <span class="drawer-hint">Tap to edit</span>
+      </summary>
+      <div class="drawer-body">
+        <div class="editor-actions" style="margin-bottom:10px;">
+          <button type="button" id="clear-text-btn" class="secondary-btn">Clear</button>
+          <button type="button" id="restore-sample-btn" class="secondary-btn">Restore sample</button>
+        </div>
+        <div id="editor-blind-mask" class="editor-blind-mask" hidden>
+          Source text hidden while Blind Listening Mode is active. Reveal text above to view or edit.
+        </div>
+        <textarea id="source-editor"></textarea>
+      </div>
+    </details>
+  </main>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       VIEW 3: REVIEW PILE
+       ═══════════════════════════════════════════════════════════════ -->
+  <main class="view-pane" id="view-pile" hidden>
+    <div class="pile-header-card card">
+      <div>
+        <h2 id="pile-view-title" style="margin:0;font-size:1.05rem;">⭐ Review Pile</h2>
+        <p class="notes" style="margin-top:4px;">Saved sentences for <strong id="pile-lang-name">French</strong>.</p>
+      </div>
+      <div class="master-actions">
+        <button type="button" id="pile-load-btn" class="primary-btn" disabled>Load in Reader</button>
+        <button type="button" id="pile-export-btn" class="secondary-btn" disabled>Export CSV</button>
+        <button type="button" id="pile-clear-btn" class="secondary-btn" disabled>Clear</button>
+      </div>
     </div>
-  </details>
+
+    <div id="pile-list" class="pile-list"></div>
+  </main>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       VIEW 4: SETTINGS (SwitchReader Colour-Coded Cards)
+       ═══════════════════════════════════════════════════════════════ -->
+  <main class="view-pane" id="view-settings" hidden>
+    <!-- 1. View & Typography (Per-Language) -->
+    <section class="sr-card sec-view">
+      <div class="sr-card-header">View &amp; Typography (<span id="settings-lang-label">French</span>)</div>
+      <div class="sr-slider-row">
+        <div class="sr-slider-top">
+          <label for="font-size-slider">Font size</label>
+          <strong id="font-size-val">20px</strong>
+        </div>
+        <input type="range" id="font-size-slider" min="14" max="34" step="1" value="20">
+      </div>
+      <div class="sr-slider-row">
+        <div class="sr-slider-top">
+          <label for="line-spacing-slider">Line spacing</label>
+          <strong id="line-spacing-val">1.85</strong>
+        </div>
+        <input type="range" id="line-spacing-slider" min="1.2" max="2.6" step="0.05" value="1.85">
+      </div>
+      <div class="sr-hint">Saved separately for each language so RTL &amp; CJK scripts can stay larger.</div>
+    </section>
+
+    <!-- 2. Listening & Blind Mode -->
+    <section class="sr-card sec-listening">
+      <div class="sr-card-header">Listening &amp; Blind Mode</div>
+      <div class="sr-select-row">
+        <label for="tts-flow-mode">Playback mode</label>
+        <select id="tts-flow-mode">
+          <option value="step">Sentence-by-sentence (stop after each)</option>
+          <option value="continuous">Continuous (read all)</option>
+        </select>
+      </div>
+      <div class="sr-slider-row">
+        <div class="sr-slider-top">
+          <label for="tts-speed">Speech speed</label>
+          <strong id="tts-speed-val">1.0×</strong>
+        </div>
+        <input type="range" id="tts-speed" min="0.5" max="1.5" step="0.1" value="1.0">
+      </div>
+      <div class="sr-select-row">
+        <label for="tts-voice">Voice</label>
+        <select id="tts-voice"></select>
+      </div>
+      <label class="sr-toggle-row">
+        <span>🎧 Blind Listening Mode</span>
+        <input type="checkbox" id="blind-mode-toggle" class="switch">
+      </label>
+      <div class="sr-select-row">
+        <label for="blind-style-select">Blind masking style</label>
+        <select id="blind-style-select">
+          <option value="progressive">Reveal sentence-by-sentence</option>
+          <option value="curtain">Hide all (full curtain)</option>
+        </select>
+      </div>
+      <label class="sr-toggle-row">
+        <span>Auto-translate on reveal</span>
+        <input type="checkbox" id="auto-trans-reveal" class="switch">
+      </label>
+    </section>
+
+    <!-- 3. Layout & Structural Bumps -->
+    <section class="sr-card sec-behaviour">
+      <div class="sr-card-header">Layout &amp; Structural Bumps</div>
+      <label class="sr-toggle-row">
+        <span>Sentence bump (new line per sentence)</span>
+        <input type="checkbox" id="bump-sentence" class="switch">
+      </label>
+      <label class="sr-toggle-row">
+        <span>Comma bump (indented new line on <code>,</code>)</span>
+        <input type="checkbox" id="bump-comma" class="switch">
+      </label>
+      <label class="sr-toggle-row">
+        <span>Colon / Semicolon bump (<code>;</code> <code>:</code>)</span>
+        <input type="checkbox" id="bump-semi" class="switch">
+      </label>
+      <div class="sr-slider-row">
+        <div class="sr-slider-top">
+          <label for="bump-indent">Clause indent</label>
+          <strong id="bump-indent-val">2.0em</strong>
+        </div>
+        <input type="range" id="bump-indent" min="1" max="4" step="0.5" value="2">
+      </div>
+    </section>
+
+    <!-- 4. Colour Rules & Swatches -->
+    <section class="sr-card sec-colour">
+      <div class="sr-card-header">Colour Rules &amp; Swatches</div>
+      <label class="sr-toggle-row">
+        <span id="master-label">Colour text (master switch)</span>
+        <input type="checkbox" id="master-toggle" class="switch" checked>
+      </label>
+      <label id="russian-italics-wrap" class="sr-toggle-row" hidden>
+        <span>Italic view (hides т)</span>
+        <input type="checkbox" id="russian-italics-toggle" class="switch">
+      </label>
+      <div class="rules-list" id="rules-list"></div>
+      <button type="button" id="reset-btn" class="reset-btn">Reset language defaults</button>
+    </section>
+
+    <!-- Build & Offline Status Stamp (SwitchReader Pattern) -->
+    <div class="build-footer">
+      <div id="build-stamp">ColourReader PWA · Build 2026-12-10d</div>
+      <div id="offline-status">Checking offline cache…</div>
+    </div>
+  </main>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       FIXED BOTTOM NAVIGATION BAR (4 TABS)
+       ═══════════════════════════════════════════════════════════════ -->
+  <nav class="bottom-nav" aria-label="Primary navigation">
+    <button type="button" class="nav-tab" data-view="langs">
+      <span class="nav-icon">🌍</span>
+      <span class="nav-label">Languages</span>
+    </button>
+    <button type="button" class="nav-tab active" data-view="reader">
+      <span class="nav-icon">📖</span>
+      <span class="nav-label">Reader</span>
+    </button>
+    <button type="button" class="nav-tab" data-view="pile">
+      <span class="nav-icon">⭐</span>
+      <span class="nav-label">Pile</span>
+      <span class="pile-badge" id="nav-pile-badge" hidden>0</span>
+    </button>
+    <button type="button" class="nav-tab" data-view="settings">
+      <span class="nav-icon">⚙️</span>
+      <span class="nav-label">Settings</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Floating Selection Pill for Highlighted Words/Phrases -->
+<div id="selection-pill" class="selection-pill" hidden>
+  <button type="button" id="sel-save-btn" class="cr-pill-btn primary">⭐ Save Phrase</button>
+  <button type="button" id="sel-trans-btn" class="cr-pill-btn">🌐 Translate</button>
 </div>
 
 <script src="engines-switchreader.js"></script>
@@ -96,3 +262,4 @@
 <script src="app.js"></script>
 </body>
 </html>
+
