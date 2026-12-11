@@ -1,5 +1,5 @@
 (function() {
-  const APP_BUILD = "2026-12-10g";
+  const APP_BUILD = "2026-12-11a";
   const STORAGE_KEY = "colourreader-prefs-v1";
 
   const LANG_ACCENTS = {
@@ -18,6 +18,16 @@
     swedish: "#facc15",
     thai: "#8b5cf6",
     turkish: "#f97316"
+  };
+
+  const SVG_ICONS = {
+    play: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+    pause: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`,
+    eye: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
+    globe: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
+    star: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+    check: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+    next: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>`
   };
 
   const ALL_LANGUAGES = {};
@@ -84,7 +94,7 @@
   let currentView = "reader";
   let availableVoices = [];
 
-  // TTS, Blind Listening & Per-Sentence Translation State
+  // TTS, Blind Listening, Swipe History & Per-Sentence Translation State
   let sentenceQueue = [];
   let currentSentIdx = 0;
   let ttsState = "idle";
@@ -92,17 +102,22 @@
   let revealedSet = new Set();
   let fullCurtainRevealed = false;
   let sentenceTranslations = {};
+  let lastWikiMode = "sentence"; // "sentence" | "article"
+  let textHistory = [];          // [{ text, wikiHtml }]
 
   // DOM Elements
   const pageTitle = document.getElementById("page-title");
-  const topLangBadge = document.getElementById("top-lang-badge");
+  const topHomeBtn = document.getElementById("top-home-btn");
+  const topSettingsBtn = document.getElementById("top-settings-btn");
+  const viewReader = document.getElementById("view-reader");
+  const readerTouchZone = document.getElementById("reader-touch-zone");
+  const prevHistoryBtn = document.getElementById("prev-history-btn");
   const masterLabel = document.getElementById("master-label");
   const masterToggle = document.getElementById("master-toggle");
   const russianItalicsWrap = document.getElementById("russian-italics-wrap");
   const russianItalicsToggle = document.getElementById("russian-italics-toggle");
   const rulesList = document.getElementById("rules-list");
   const renderedOutput = document.getElementById("rendered-output");
-  const langNotes = document.getElementById("lang-notes");
   const sourceEditor = document.getElementById("source-editor");
   const editorBlindMask = document.getElementById("editor-blind-mask");
   const navPileBadge = document.getElementById("nav-pile-badge");
@@ -118,7 +133,6 @@
   // Blind Listening Elements
   const blindModeToggle = document.getElementById("blind-mode-toggle");
   const blindStyleSelect = document.getElementById("blind-style-select");
-  const revealCurrentBtn = document.getElementById("reveal-current-btn");
   const autoTransRevealToggle = document.getElementById("auto-trans-reveal");
   const blindCurtain = document.getElementById("blind-curtain");
   const blindSentNum = document.getElementById("blind-sent-num");
@@ -131,12 +145,7 @@
   const bumpIndentSlider = document.getElementById("bump-indent");
   const bumpIndentVal = document.getElementById("bump-indent-val");
 
-  // TTS Elements
-  const ttsPrevBtn = document.getElementById("tts-prev-btn");
-  const ttsPlayBtn = document.getElementById("tts-play-btn");
-  const ttsPauseBtn = document.getElementById("tts-pause-btn");
-  const ttsNextBtn = document.getElementById("tts-next-btn");
-  const ttsStopBtn = document.getElementById("tts-stop-btn");
+  // TTS Settings Elements
   const ttsCounter = document.getElementById("tts-counter");
   const ttsFlowSelect = document.getElementById("tts-flow-mode");
   const ttsSpeedSlider = document.getElementById("tts-speed");
@@ -173,8 +182,6 @@
     }
   }
 
-
-
   function snapshotCurrentLangState(langKey) {
     if (!prefs.languages[langKey]) prefs.languages[langKey] = {};
     const lang = ALL_LANGUAGES[langKey];
@@ -209,7 +216,7 @@
     snapshotCurrentLangState(currentLangKey);
   });
 
-  // ── 4-Tab View Switching & History Routing ──────────────────
+  // ── 4-Tab View Switching & Top Bar Navigation ───────────────
   const VIEW_IDS = ["langs", "reader", "pile", "settings"];
 
   function switchView(viewName, pushHistory = true) {
@@ -227,9 +234,24 @@
       btn.setAttribute("aria-pressed", String(active));
     });
 
+    if (topHomeBtn) topHomeBtn.classList.toggle("active", viewName === "langs");
+    if (topSettingsBtn) topSettingsBtn.classList.toggle("active", viewName === "settings");
+
     if (pushHistory && location.hash !== "#" + viewName) {
       history.pushState({ view: viewName }, "", "#" + viewName);
     }
+  }
+
+  if (topHomeBtn) {
+    topHomeBtn.addEventListener("click", () => {
+      switchView(currentView === "langs" ? "reader" : "langs", true);
+    });
+  }
+
+  if (topSettingsBtn) {
+    topSettingsBtn.addEventListener("click", () => {
+      switchView(currentView === "settings" ? "reader" : "settings", true);
+    });
   }
 
   document.querySelectorAll(".nav-tab[data-view]").forEach(btn => {
@@ -272,7 +294,6 @@
         russianItalic: russianItalicsToggle.checked
       });
     }
-
 
     let html = escapeHtml(rawSegment);
     lang.rules.forEach(rule => {
@@ -360,7 +381,6 @@
       renderedOutput.hidden = false;
       sourceEditor.hidden = false;
       editorBlindMask.hidden = true;
-      revealCurrentBtn.hidden = true;
       return;
     }
 
@@ -371,14 +391,12 @@
       renderedOutput.hidden = showCurtain;
       sourceEditor.hidden = showCurtain;
       editorBlindMask.hidden = !showCurtain;
-      revealCurrentBtn.hidden = true;
     } else {
       blindCurtain.hidden = true;
       renderedOutput.hidden = false;
       const allRevealed = revealedSet.size >= sentenceQueue.length;
       sourceEditor.hidden = !allRevealed;
       editorBlindMask.hidden = allRevealed;
-      revealCurrentBtn.hidden = revealedSet.has(currentSentIdx);
     }
   }
 
@@ -395,7 +413,6 @@
   }
 
   revealAllBtn.addEventListener("click", () => revealSentenceAt(currentSentIdx));
-  revealCurrentBtn.addEventListener("click", () => revealSentenceAt(currentSentIdx));
 
   blindModeToggle.addEventListener("change", () => {
     prefs.blindMode = blindModeToggle.checked;
@@ -449,62 +466,72 @@
     });
   }
 
-function renderRules() {
-  const lang = ALL_LANGUAGES[currentLangKey];
-  if (!lang) return;
-  syncCssVars(lang);
-  rulesList.innerHTML = "";
-  russianItalicsWrap.hidden = !lang.hasItalicToggle;
-  if (Array.isArray(lang.rules)) {
-    lang.rules.forEach(rule => {
-      const row = document.createElement("div");
-      row.className = "rule-item";
-      const left = document.createElement("label");
-      left.className = "rule-left";
-      const cb = document.createElement("input");
-      cb.type = "checkbox";
-      cb.checked = rule.enabled;
-      cb.addEventListener("change", () => {
-        rule.enabled = cb.checked;
-        snapshotCurrentLangState(currentLangKey);
-        renderText();
-      });
-      const span = document.createElement("span");
-      span.textContent = rule.label;
-      left.appendChild(cb);
-      left.appendChild(span);
-      const swatches = document.createElement("div");
-      swatches.className = "rule-swatches";
-      if (rule.colors && rule.colors.length > 0) {
-        rule.colors.forEach(cObj => {
-          const sg = document.createElement("div");
-          sg.className = "swatch-group";
-          const lbl = document.createElement("span");
-          lbl.textContent = cObj.label;
-          const picker = document.createElement("input");
-          picker.type = "color";
-          picker.value = cObj.val;
-          picker.addEventListener("input", () => {
-            cObj.val = picker.value;
-            if (cObj.cssVar) {
-              document.documentElement.style.setProperty(cObj.cssVar, cObj.val);
-            }
-            snapshotCurrentLangState(currentLangKey);
-            renderText();
-          });
-          sg.appendChild(lbl);
-          sg.appendChild(picker);
-          swatches.appendChild(sg);
-        });
-      }
-      row.appendChild(left);
-      row.appendChild(swatches);
-      rulesList.appendChild(row);
-    });
-  }
-}
+  function renderRules() {
+    const lang = ALL_LANGUAGES[currentLangKey];
+    if (!lang) return;
+    syncCssVars(lang);
+    rulesList.innerHTML = "";
+    russianItalicsWrap.hidden = !lang.hasItalicToggle;
 
-  // ── Per-Sentence Wrapper & Contextual Action Pill ───────────
+    if (Array.isArray(lang.rules)) {
+      lang.rules.forEach(rule => {
+        const row = document.createElement("div");
+        row.className = "rule-item";
+
+        const left = document.createElement("label");
+        left.className = "rule-left";
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = rule.enabled;
+        cb.addEventListener("change", () => {
+          rule.enabled = cb.checked;
+          snapshotCurrentLangState(currentLangKey);
+          renderText();
+        });
+
+        const span = document.createElement("span");
+        span.textContent = rule.label;
+
+        left.appendChild(cb);
+        left.appendChild(span);
+
+        const swatches = document.createElement("div");
+        swatches.className = "rule-swatches";
+
+        if (rule.colors && rule.colors.length > 0) {
+          rule.colors.forEach(cObj => {
+            const sg = document.createElement("div");
+            sg.className = "swatch-group";
+
+            const lbl = document.createElement("span");
+            lbl.textContent = cObj.label;
+
+            const picker = document.createElement("input");
+            picker.type = "color";
+            picker.value = cObj.val;
+            picker.addEventListener("input", () => {
+              cObj.val = picker.value;
+              if (cObj.cssVar) {
+                document.documentElement.style.setProperty(cObj.cssVar, cObj.val);
+              }
+              snapshotCurrentLangState(currentLangKey);
+              renderText();
+            });
+
+            sg.appendChild(lbl);
+            sg.appendChild(picker);
+            swatches.appendChild(sg);
+          });
+        }
+
+        row.appendChild(left);
+        row.appendChild(swatches);
+        rulesList.appendChild(row);
+      });
+    }
+  }
+  // ── Per-Sentence Wrapper & Centered SVG Action Pill ─────────
   function buildSentenceWrapperHtml(sIdx, innerHtml, doSentence) {
     const isActive = (sIdx === currentSentIdx);
     const isMasked = isSentenceMasked(sIdx);
@@ -533,7 +560,9 @@ function renderRules() {
     const playBtn = document.createElement("button");
     playBtn.type = "button";
     playBtn.className = "cr-pill-btn primary";
-    playBtn.textContent = (ttsState === "playing") ? "⏸ Pause" : "▶ Listen";
+    playBtn.innerHTML = (ttsState === "playing")
+      ? `${SVG_ICONS.pause}<span>Pause</span>`
+      : `${SVG_ICONS.play}<span>Listen</span>`;
     playBtn.addEventListener("click", e => {
       e.stopPropagation();
       if (ttsState === "playing") pauseTts();
@@ -545,7 +574,7 @@ function renderRules() {
       const revBtn = document.createElement("button");
       revBtn.type = "button";
       revBtn.className = "cr-pill-btn";
-      revBtn.textContent = "👁 Reveal";
+      revBtn.innerHTML = `${SVG_ICONS.eye}<span>Reveal</span>`;
       revBtn.addEventListener("click", e => {
         e.stopPropagation();
         revealSentenceAt(currentSentIdx);
@@ -556,7 +585,9 @@ function renderRules() {
     const transBtn = document.createElement("button");
     transBtn.type = "button";
     transBtn.className = "cr-pill-btn";
-    transBtn.textContent = sentenceTranslations[currentSentIdx] ? "🌐 Re-translate" : "🌐 Translate";
+    transBtn.innerHTML = sentenceTranslations[currentSentIdx]
+      ? `${SVG_ICONS.globe}<span>Re-translate</span>`
+      : `${SVG_ICONS.globe}<span>Translate</span>`;
     transBtn.addEventListener("click", e => {
       e.stopPropagation();
       translateSentenceAt(currentSentIdx);
@@ -567,19 +598,20 @@ function renderRules() {
     saveBtn.type = "button";
     saveBtn.className = "cr-pill-btn";
     const isSaved = getCurrentPile().some(p => p.text === sentenceQueue[currentSentIdx].text.trim());
-    saveBtn.textContent = isSaved ? "✓ Saved" : "⭐ Save";
+    saveBtn.innerHTML = isSaved
+      ? `${SVG_ICONS.check}<span>Saved</span>`
+      : `${SVG_ICONS.star}<span>Save</span>`;
     saveBtn.addEventListener("click", e => {
       e.stopPropagation();
       saveSentenceAt(currentSentIdx, saveBtn);
     });
     pill.appendChild(saveBtn);
 
-
     if (currentSentIdx < sentenceQueue.length - 1) {
       const nextBtn = document.createElement("button");
       nextBtn.type = "button";
       nextBtn.className = "cr-pill-btn";
-      nextBtn.textContent = "⏭ Next";
+      nextBtn.innerHTML = `${SVG_ICONS.next}<span>Next</span>`;
       nextBtn.addEventListener("click", e => {
         e.stopPropagation();
         stepSentence(1);
@@ -654,10 +686,7 @@ function renderRules() {
 
     const total = sentenceQueue.length;
     const currentDisplay = total > 0 ? currentSentIdx + 1 : 0;
-    ttsCounter.textContent = `${currentDisplay} / ${total}`;
-
-    ttsPrevBtn.disabled = !speechSupported || total === 0 || currentSentIdx <= 0;
-    ttsNextBtn.disabled = !speechSupported || total === 0 || currentSentIdx >= total - 1;
+    if (ttsCounter) ttsCounter.textContent = `${currentDisplay} / ${total}`;
 
     syncBlindState();
     renderContextualPill();
@@ -693,49 +722,25 @@ function renderRules() {
     }
   });
 
-const googleLink = document.getElementById("google-translate-link");
-function updateGoogleTranslateHref() {
-  const lang = ALL_LANGUAGES[currentLangKey];
-  const sl = (lang.langCode || "auto").split("-")[0].toLowerCase();
-  const item = sentenceQueue[currentSentIdx];
-  const textToSend = (item && item.speakable ? item.text : sourceEditor.value).slice(0, 3500);
-  const gHost = ["translate", "google", "com"].join(".");
-  const gUrl = new URL("https://" + gHost + "/");
-  gUrl.searchParams.set("sl", sl);
-  gUrl.searchParams.set("tl", "en");
-  gUrl.searchParams.set("text", textToSend);
-  gUrl.searchParams.set("op", "translate");
-  googleLink.href = gUrl.toString();
-}
-// ═══════════════════════════════════════════════════════════════
+  const googleLink = document.getElementById("google-translate-link");
+  function updateGoogleTranslateHref() {
+    if (!googleLink) return;
+    const lang = ALL_LANGUAGES[currentLangKey];
+    const sl = (lang.langCode || "auto").split("-")[0].toLowerCase();
+    const item = sentenceQueue[currentSentIdx];
+    const textToSend = (item && item.speakable ? item.text : sourceEditor.value).slice(0, 3500);
+    const gHost = ["translate", "google", "com"].join(".");
+    const gUrl = new URL("https://" + gHost + "/");
+    gUrl.searchParams.set("sl", sl);
+    gUrl.searchParams.set("tl", "en");
+    gUrl.searchParams.set("text", textToSend);
+    gUrl.searchParams.set("op", "translate");
+    googleLink.href = gUrl.toString();
+  }
 
-// ── Crash-Proof Sentence-by-Sentence & Continuous TTS Engine ──
+  // ── Crash-Proof Sentence-by-Sentence & Continuous TTS Engine ──
   function updateTtsButtons(state) {
     ttsState = state;
-    if (!speechSupported) {
-      ttsPlayBtn.disabled = true;
-      ttsPauseBtn.disabled = true;
-      ttsStopBtn.disabled = true;
-      ttsPrevBtn.disabled = true;
-      ttsNextBtn.disabled = true;
-      return;
-    }
-    if (state === "playing") {
-      ttsPlayBtn.disabled = true;
-      ttsPlayBtn.title = "Playing";
-      ttsPauseBtn.disabled = false;
-      ttsStopBtn.disabled = false;
-    } else if (state === "paused") {
-      ttsPlayBtn.disabled = false;
-      ttsPlayBtn.title = "Resume";
-      ttsPauseBtn.disabled = true;
-      ttsStopBtn.disabled = false;
-    } else {
-      ttsPlayBtn.disabled = false;
-      ttsPlayBtn.title = "Play";
-      ttsPauseBtn.disabled = true;
-      ttsStopBtn.disabled = true;
-    }
     updateSentenceHighlight(false);
   }
 
@@ -866,7 +871,7 @@ function updateGoogleTranslateHref() {
 
   function populateVoices() {
     if (!speechSupported) {
-      ttsStatus.textContent = "Text-to-speech is not supported in this browser.";
+      if (ttsStatus) ttsStatus.textContent = "Text-to-speech is not supported in this browser.";
       updateTtsButtons("idle");
       return;
     }
@@ -906,18 +911,14 @@ function updateGoogleTranslateHref() {
       ttsVoiceSelect.value = savedVoice;
     }
 
-    if (availableVoices.length > 0 && matching.length === 0) {
-      ttsStatus.textContent = `Note: No dedicated ${lang.name} (${lang.langCode}) voice detected on this device; your browser will use its fallback voice.`;
-    } else {
-      ttsStatus.textContent = "";
+    if (ttsStatus) {
+      if (availableVoices.length > 0 && matching.length === 0) {
+        ttsStatus.textContent = `Note: No dedicated ${lang.name} (${lang.langCode}) voice detected on this device; your browser will use its fallback voice.`;
+      } else {
+        ttsStatus.textContent = "";
+      }
     }
   }
-
-  ttsPlayBtn.addEventListener("click", () => startQueueFrom(currentSentIdx));
-  ttsPauseBtn.addEventListener("click", pauseTts);
-  ttsStopBtn.addEventListener("click", () => stopTts(true));
-  ttsPrevBtn.addEventListener("click", () => stepSentence(-1));
-  ttsNextBtn.addEventListener("click", () => stepSentence(1));
 
   ttsFlowSelect.addEventListener("change", () => {
     prefs.ttsFlow = ttsFlowSelect.value;
@@ -977,7 +978,7 @@ function updateGoogleTranslateHref() {
       slot.textContent = translated;
       renderContextualPill();
     } catch (e) {
-      slot.innerHTML = `Could not fetch inline translation. Try <strong>Google ↗</strong> below.`;
+      slot.innerHTML = `Could not fetch inline translation. Try <strong>Google Translate ↗</strong> below.`;
     }
   }
 
@@ -988,14 +989,11 @@ function updateGoogleTranslateHref() {
     const pile = getCurrentPile();
     if (pile.some(p => p.text === cleanText)) {
       if (triggerBtn) {
-        const prev = triggerBtn.textContent;
-        triggerBtn.textContent = "✓ Saved";
-        setTimeout(() => { triggerBtn.textContent = prev; }, 1400);
+        triggerBtn.innerHTML = `${SVG_ICONS.check}<span>Saved</span>`;
       }
       return;
     }
 
-    const origLabel = triggerBtn ? triggerBtn.textContent : "";
     if (triggerBtn) {
       triggerBtn.disabled = true;
       triggerBtn.textContent = "⏳…";
@@ -1025,8 +1023,7 @@ function updateGoogleTranslateHref() {
 
     if (triggerBtn) {
       triggerBtn.disabled = false;
-      triggerBtn.textContent = "✓ Saved!";
-      setTimeout(() => { triggerBtn.textContent = origLabel; }, 1400);
+      triggerBtn.innerHTML = `${SVG_ICONS.check}<span>Saved</span>`;
     }
   }
 
@@ -1034,6 +1031,59 @@ function updateGoogleTranslateHref() {
     const item = sentenceQueue[idx];
     if (!item || !item.text.trim()) return;
     await saveCustomTextToPile(item.text.trim(), sentenceTranslations[idx] || "", pillSaveBtn);
+  }
+
+  // ── Text History Stack (for Swipe Right / Previous) ─────────
+  function pushTextHistory() {
+    const wikiBar = document.getElementById("wiki-source-bar");
+    const currentText = sourceEditor.value;
+    if (!currentText.trim()) return;
+    const top = textHistory[textHistory.length - 1];
+    if (top && top.text === currentText) return;
+
+    textHistory.push({
+      text: currentText,
+      wikiHtml: (wikiBar && !wikiBar.hidden) ? wikiBar.innerHTML : ""
+    });
+    if (textHistory.length > 25) textHistory.shift();
+    updateHistoryBtn();
+  }
+
+  function updateHistoryBtn() {
+    if (prevHistoryBtn) {
+      prevHistoryBtn.disabled = textHistory.length === 0;
+    }
+  }
+
+  function restorePreviousText() {
+    if (textHistory.length === 0) return;
+    const prev = textHistory.pop();
+    updateHistoryBtn();
+
+    stopTts(true);
+    sentenceTranslations = {};
+    sourceEditor.value = prev.text;
+    ALL_LANGUAGES[currentLangKey].sample = prev.text;
+    snapshotCurrentLangState(currentLangKey);
+    renderText();
+
+    const wikiBar = document.getElementById("wiki-source-bar");
+    if (wikiBar) {
+      if (prev.wikiHtml) {
+        wikiBar.innerHTML = prev.wikiHtml;
+        wikiBar.hidden = false;
+      } else {
+        wikiBar.hidden = true;
+      }
+    }
+
+    if (viewReader) {
+      viewReader.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  if (prevHistoryBtn) {
+    prevHistoryBtn.addEventListener("click", restorePreviousText);
   }
 
   // ── Review Pile Management ──────────────────────────────────
@@ -1065,7 +1115,7 @@ function updateGoogleTranslateHref() {
     pileClearBtn.disabled = pile.length === 0;
 
     if (pile.length === 0) {
-      pileListEl.innerHTML = `<div class="pile-empty">No saved sentences for ${lang.name} yet.<br>Tap <strong>⭐ Save</strong> on any sentence in the Reader.</div>`;
+      pileListEl.innerHTML = `<div class="pile-empty">No saved sentences for ${lang.name} yet.<br>Tap <strong>Save</strong> on any sentence in the Reader.</div>`;
       return;
     }
 
@@ -1137,6 +1187,7 @@ function updateGoogleTranslateHref() {
   pileLoadBtn.addEventListener("click", () => {
     const pile = getCurrentPile();
     if (pile.length === 0) return;
+    pushTextHistory();
     stopTts(true);
     sentenceTranslations = {};
     document.getElementById("wiki-source-bar").hidden = true;
@@ -1146,6 +1197,7 @@ function updateGoogleTranslateHref() {
     snapshotCurrentLangState(currentLangKey);
     renderText();
     switchView("reader", true);
+    if (viewReader) viewReader.scrollTo({ top: 0, behavior: "smooth" });
   });
 
   pileExportBtn.addEventListener("click", () => {
@@ -1179,80 +1231,75 @@ function updateGoogleTranslateHref() {
   });
 
   // ── Language Selection & Init ───────────────────────────────
-function selectLanguage(key, switchToReader = false) {
-  stopTts(true);
-  sentenceTranslations = {};
-  const wikiBar = document.getElementById("wiki-source-bar");
-  if (wikiBar) wikiBar.hidden = true;
-  currentLangKey = key;
-  prefs.currentLang = key;
-  savePrefs();
-  const lang = ALL_LANGUAGES[key];
-  if (!lang) {
-    console.warn("ColourReader: no language data for", key);
-    return;
-  }
-  const codeShort = (lang.langCode || key).split("-")[0].toUpperCase();
-  document.querySelectorAll(".sr-lang-card[data-lang]").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.lang === key);
-  });
-  if (pageTitle) pageTitle.textContent = `ColourReader · ${lang.name}`;
-  if (topLangBadge) topLangBadge.textContent = codeShort;
-  if (masterLabel) masterLabel.textContent = `Colour ${lang.name} (master switch)`;
-  if (langNotes) langNotes.textContent = lang.notes || "";
-  if (sourceEditor) {
-    sourceEditor.value = lang.sample;
-    sourceEditor.dir = lang.dir || "ltr";
-  }
-  currentSentIdx = 0;
-  revealedSet.clear();
-  fullCurtainRevealed = false;
-  applyTypographyFor(key);
-  populateVoices();
-  renderRules();
-  renderText();
-  renderPile();
-  if (switchToReader) {
-    switchView("reader", true);
-  }
-}
+  function selectLanguage(key, switchToReader = false) {
+    stopTts(true);
+    sentenceTranslations = {};
+    textHistory = [];
+    updateHistoryBtn();
 
+    const wikiBar = document.getElementById("wiki-source-bar");
+    if (wikiBar) wikiBar.hidden = true;
+
+    currentLangKey = key;
+    prefs.currentLang = key;
+    savePrefs();
+
+    const lang = ALL_LANGUAGES[key];
+    if (!lang) return;
+
+    document.querySelectorAll(".sr-lang-card[data-lang]").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.lang === key);
+    });
+
+    if (pageTitle) pageTitle.textContent = lang.name;
+    if (masterLabel) masterLabel.textContent = `Colour ${lang.name} (master switch)`;
+    if (sourceEditor) {
+      sourceEditor.value = lang.sample;
+      sourceEditor.dir = lang.dir || "ltr";
+    }
+
+    currentSentIdx = 0;
+    revealedSet.clear();
+    fullCurtainRevealed = false;
+    applyTypographyFor(key);
+    populateVoices();
+    renderRules();
+    renderText();
+    renderPile();
+
+    if (switchToReader) {
+      switchView("reader", true);
+      if (viewReader) viewReader.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
 
   function init() {
-    const classicBar = document.getElementById("lang-bar-classic");
-    const newBar = document.getElementById("lang-bar-new");
-    const langListAll = document.getElementById("lang-list-all");
     const stampEl = document.getElementById("build-stamp");
     if (stampEl) stampEl.textContent = "ColourReader PWA · Build " + APP_BUILD;
 
+    const langListAll = document.getElementById("lang-list-all");
+    if (langListAll) {
+      Object.keys(ALL_LANGUAGES).forEach(key => {
+        const lang = ALL_LANGUAGES[key];
+        const codeShort = (lang.langCode || key).split("-")[0].toUpperCase();
+        const accent = LANG_ACCENTS[key] || "#38bdf8";
 
-    Object.keys(ALL_LANGUAGES).forEach(key => {
-      const lang = ALL_LANGUAGES[key];
-      const codeShort = (lang.langCode || key).split("-")[0].toUpperCase();
-      const accent = LANG_ACCENTS[key] || "#38bdf8";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sr-lang-card";
+        btn.dataset.lang = key;
+        btn.style.setProperty("--c", accent);
+        btn.innerHTML =
+          `<div class="sr-lang-info">` +
+            `<div class="sr-lang-name">${escapeHtml(lang.name)}</div>` +
+            `<div class="sr-lang-meta">${escapeHtml(lang.notes || "")}</div>` +
+          `</div>` +
+          `<span class="lang-badge" style="color:${accent}">${escapeHtml(codeShort)}</span>`;
 
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "sr-lang-card";
-      btn.dataset.lang = key;
-      btn.style.setProperty("--c", accent);
-      btn.innerHTML =
-        `<div class="sr-lang-info">` +
-          `<div class="sr-lang-name">${escapeHtml(lang.name)}</div>` +
-          `<div class="sr-lang-meta">${escapeHtml(lang.notes || "")}</div>` +
-        `</div>` +
-        `<span class="lang-badge" style="color:${accent}">${escapeHtml(codeShort)}</span>`;
-
-      btn.addEventListener("click", () => selectLanguage(key, true));
-
-      if (langListAll) {
+        btn.addEventListener("click", () => selectLanguage(key, true));
         langListAll.appendChild(btn);
-      } else if (lang.group === "classic" && classicBar) {
-        classicBar.appendChild(btn);
-      } else if (newBar) {
-        newBar.appendChild(btn);
-      }
-    });
+      });
+    }
 
     if (prefs.theme) applyTheme(prefs.theme);
     if (prefs.ttsFlow) ttsFlowSelect.value = prefs.ttsFlow;
@@ -1291,6 +1338,7 @@ function selectLanguage(key, switchToReader = false) {
     bumpIndentSlider.addEventListener("input", onBumpChanged);
 
     document.getElementById("clear-text-btn").addEventListener("click", () => {
+      pushTextHistory();
       stopTts(true);
       sentenceTranslations = {};
       document.getElementById("wiki-source-bar").hidden = true;
@@ -1302,6 +1350,7 @@ function selectLanguage(key, switchToReader = false) {
     });
 
     document.getElementById("restore-sample-btn").addEventListener("click", () => {
+      pushTextHistory();
       stopTts(true);
       sentenceTranslations = {};
       document.getElementById("wiki-source-bar").hidden = true;
@@ -1355,12 +1404,13 @@ function selectLanguage(key, switchToReader = false) {
       applyTypographyFor(currentLangKey);
       sourceEditor.value = lang.sample;
       snapshotCurrentLangState(currentLangKey);
+
       renderRules();
       renderText();
       renderPile();
     });
 
-    // ── Wikipedia Markup Cleaner & Disambiguation Filter ────────
+    // ── Wikipedia Markup Cleaner & Resilient Fetcher ────────────
     const wikiArticleBtn = document.getElementById("wiki-random-btn");
     const wikiSentBtn = document.getElementById("wiki-sent-btn");
     const wikiSourceBar = document.getElementById("wiki-source-bar");
@@ -1455,20 +1505,27 @@ function selectLanguage(key, switchToReader = false) {
       throw new Error("No extract found");
     }
 
+    let wikiFetching = false;
 
-    async function handleWikiClick(btn, singleSentenceOnly) {
+    async function triggerWikiFetch(singleSentenceOnly) {
+      if (wikiFetching) return;
+      wikiFetching = true;
+      lastWikiMode = singleSentenceOnly ? "sentence" : "article";
+
       const lang = ALL_LANGUAGES[currentLangKey];
       const wikiSubdomain = (lang.langCode || "en").split("-")[0].toLowerCase();
-      const origLabel = btn.textContent;
+      const activeBtn = singleSentenceOnly ? wikiSentBtn : wikiArticleBtn;
+      const origLabel = activeBtn.textContent;
+
       wikiArticleBtn.disabled = true;
       wikiSentBtn.disabled = true;
-      btn.textContent = "⏳ Fetching…";
-      wikiSourceBar.hidden = true;
+      activeBtn.textContent = "⏳ Fetching…";
 
       try {
         const article = await fetchWikipediaData(wikiSubdomain, singleSentenceOnly);
         if (!article.text) throw new Error("Empty article");
 
+        pushTextHistory();
         stopTts(true);
         sentenceTranslations = {};
 
@@ -1481,35 +1538,53 @@ function selectLanguage(key, switchToReader = false) {
           `<span>📖 Wikipedia (${wikiSubdomain}): <strong>${escapeHtml(article.title)}</strong></span>` +
           `<a class="wiki-read-btn" href="${escapeHtml(article.url)}" target="_blank" rel="noopener noreferrer">Open ↗</a>`;
         wikiSourceBar.hidden = false;
+
+        if (viewReader) {
+          viewReader.scrollTo({ top: 0, behavior: "smooth" });
+        }
       } catch (err) {
         alert(`Could not fetch from Wikipedia for ${lang.name}. Please check your internet connection and try again.`);
       } finally {
+        wikiFetching = false;
         wikiArticleBtn.disabled = false;
         wikiSentBtn.disabled = false;
-        btn.textContent = origLabel;
+        activeBtn.textContent = origLabel;
       }
     }
 
-    wikiSentBtn.addEventListener("click", () => handleWikiClick(wikiSentBtn, true));
-    wikiArticleBtn.addEventListener("click", () => handleWikiClick(wikiArticleBtn, false));
+    wikiSentBtn.addEventListener("click", () => triggerWikiFetch(true));
+    wikiArticleBtn.addEventListener("click", () => triggerWikiFetch(false));
 
-    const translateBtn = document.getElementById("translate-sent-btn");
-    const saveSentBtn = document.getElementById("save-sent-btn");
+    // ── Swipe Left (New Random) & Swipe Right (Previous) ────────
+    if (readerTouchZone) {
+      let touchStartX = null;
+      let touchStartY = null;
 
+      readerTouchZone.addEventListener("touchstart", e => {
+        if (e.touches.length !== 1 || e.target.closest("button, a")) {
+          touchStartX = null;
+          return;
+        }
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
 
-    renderedOutput.addEventListener("click", updateGoogleTranslateHref);
-    sourceEditor.addEventListener("input", updateGoogleTranslateHref);
-    ttsPrevBtn.addEventListener("click", updateGoogleTranslateHref);
-    ttsNextBtn.addEventListener("click", updateGoogleTranslateHref);
+      readerTouchZone.addEventListener("touchend", e => {
+        if (touchStartX === null) return;
+        const touch = e.changedTouches[0];
+        const dx = touch.clientX - touchStartX;
+        const dy = touch.clientY - touchStartY;
+        touchStartX = null;
 
-    translateBtn.addEventListener("click", () => {
-      updateGoogleTranslateHref();
-      translateSentenceAt(currentSentIdx);
-    });
+        if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
 
-    saveSentBtn.addEventListener("click", () => {
-      saveSentenceAt(currentSentIdx, saveSentBtn);
-    });
+        if (dx < 0) {
+          triggerWikiFetch(lastWikiMode === "sentence");
+        } else {
+          restorePreviousText();
+        }
+      }, { passive: true });
+    }
 
     document.addEventListener("keydown", e => {
       if (e.target.matches("input, textarea, select") || e.target.isContentEditable) return;
@@ -1529,15 +1604,13 @@ function selectLanguage(key, switchToReader = false) {
         translateSentenceAt(currentSentIdx);
       } else if (e.key.toLowerCase() === "s") {
         e.preventDefault();
-        saveSentenceAt(currentSentIdx, saveSentBtn);
+        saveSentenceAt(currentSentIdx, null);
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
         stepSentence(1);
-        updateGoogleTranslateHref();
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
         stepSentence(-1);
-        updateGoogleTranslateHref();
       }
     });
 
@@ -1583,7 +1656,6 @@ function selectLanguage(key, switchToReader = false) {
           const engLine = sentenceTranslations[idx] || "[Translation unavailable]";
           return `${targetLine}\n${engLine}`;
         }).join("\n\n");
-
         await navigator.clipboard.writeText(parallelLines);
         copyParallelBtn.textContent = "✓ Copied!";
       } catch (err) {
@@ -1652,7 +1724,7 @@ function selectLanguage(key, switchToReader = false) {
       const phrase = currentSelectedPhrase;
       hideSelectionPill();
       window.getSelection().removeAllRanges();
-      await saveCustomTextToPile(phrase, "", saveSentBtn);
+      await saveCustomTextToPile(phrase, "", null);
     });
 
     selTransBtn.addEventListener("click", async e => {
@@ -1692,7 +1764,7 @@ function selectLanguage(key, switchToReader = false) {
         if (!droppedText) return;
         hideSelectionPill();
         if (window.getSelection()) window.getSelection().removeAllRanges();
-        await saveCustomTextToPile(droppedText, "", saveSentBtn);
+        await saveCustomTextToPile(droppedText, "", null);
         switchView("pile", true);
       });
     }
@@ -1706,7 +1778,7 @@ function selectLanguage(key, switchToReader = false) {
     switchView(startView, false);
   }
 
-  // ── Service Worker & Offline Status (SwitchReader Pattern) ──
+  // ── Service Worker & Offline Status ─────────────────────────
   const offlineStatusEl = document.getElementById("offline-status");
 
   async function offlineStatusText() {
@@ -1750,8 +1822,6 @@ function selectLanguage(key, switchToReader = false) {
   window.addEventListener("pagehide", () => cancelEngineOnly());
   init();
 })();
-
-
 
 
 

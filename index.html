@@ -12,76 +12,69 @@
 <body>
 
 <div class="app-shell">
-  <!-- Fixed Top App Bar -->
+  <!-- SwitchReader-Style Top Bar: Home (Left) · Language (Center) · Settings (Right) -->
   <header class="app-top-bar">
-    <div class="top-bar-left">
-      <h1 id="page-title">ColourReader</h1>
-      <span id="top-lang-badge" class="lang-badge">FR</span>
-    </div>
-    <div class="theme-switcher" role="group" aria-label="Reader theme">
-      <button type="button" class="theme-btn active" data-theme-val="dark">Dark</button>
-      <button type="button" class="theme-btn" data-theme-val="light">Light</button>
-      <button type="button" class="theme-btn" data-theme-val="sepia">Sepia</button>
-    </div>
+    <button type="button" id="top-home-btn" class="icon-btn" title="Languages" aria-label="Languages">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/>
+      </svg>
+    </button>
+
+    <h1 id="page-title" class="top-lang-title">French</h1>
+
+    <button type="button" id="top-settings-btn" class="icon-btn" title="Settings" aria-label="Settings">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
   </header>
 
   <!-- ═══════════════════════════════════════════════════════════════
-       VIEW 1: LANGUAGES (SwitchReader-style Home Grid)
+       VIEW 1: LANGUAGES (Single-Column SwitchReader Style)
        ═══════════════════════════════════════════════════════════════ -->
-  <!-- VIEW 1: LANGUAGES -->
   <main class="view-pane" id="view-langs" hidden>
     <p class="view-intro">Choose a language to open its grammar &amp; phonetic reader.</p>
     <div class="lang-grid" id="lang-list-all"></div>
   </main>
 
   <!-- ═══════════════════════════════════════════════════════════════
-       VIEW 2: READER & TTS DECK
+       VIEW 2: READER
        ═══════════════════════════════════════════════════════════════ -->
   <main class="view-pane" id="view-reader">
-    <div id="wiki-source-bar" class="wiki-source-bar" hidden></div>
-
-    <section class="card reader-card-wrap">
+    <section class="card reader-card-wrap" id="reader-touch-zone">
       <div id="blind-curtain" class="blind-curtain" hidden>
         <div class="blind-icon">🎧</div>
         <div class="blind-title">Blind Listening Mode (Full Curtain)</div>
-        <p class="blind-sub">Press <strong>Play</strong> below to listen to sentence <span id="blind-sent-num">1</span>, then reveal the full text.</p>
+        <p class="blind-sub">Tap <strong>Listen</strong> or press Space to hear sentence <span id="blind-sent-num">1</span>, then reveal.</p>
         <button type="button" id="reveal-all-btn" class="primary-btn">👁 Reveal All Text</button>
       </div>
 
       <div id="rendered-output" class="reader-box"></div>
-      <div id="translation-box" class="translation-box" hidden></div>
-      <p class="notes" id="lang-notes"></p>
-    </section>
-
-    <!-- Compact Mobile TTS & Study Controls -->
-    <section class="card tts-card">
-      <div class="tts-transport-row">
-        <div class="tts-buttons">
-          <button type="button" id="tts-prev-btn" class="circle-btn" title="Previous sentence" aria-label="Previous sentence">⏮</button>
-          <button type="button" id="tts-play-btn" class="circle-btn play" title="Play" aria-label="Play">▶</button>
-          <button type="button" id="tts-pause-btn" class="circle-btn" title="Pause" aria-label="Pause" disabled>⏸</button>
-          <button type="button" id="tts-next-btn" class="circle-btn" title="Next sentence" aria-label="Next sentence">⏭</button>
-          <button type="button" id="tts-stop-btn" class="circle-btn" title="Stop" aria-label="Stop" disabled>⏹</button>
-        </div>
+      <div class="swipe-hint-bar">
+        <button type="button" id="prev-history-btn" class="ghost-link-btn" disabled>← Previous</button>
+        <span class="swipe-tip">Swipe ← new · Swipe → back</span>
         <span id="tts-counter" class="tts-counter">0 / 0</span>
       </div>
+    </section>
 
+    <!-- Focused Content & Utility Controls -->
+    <section class="card tts-card">
       <div class="quick-actions-row">
-        <button type="button" id="wiki-sent-btn" class="secondary-btn" title="Fetch a single random Wikipedia sentence">🎯 Random Sent</button>
+        <button type="button" id="wiki-sent-btn" class="primary-btn" title="Fetch a single random Wikipedia sentence">🎯 Random Sent</button>
         <button type="button" id="wiki-random-btn" class="secondary-btn" title="Fetch a cleaned multi-paragraph Wikipedia article">🎲 Random Article</button>
-        <button type="button" id="reveal-current-btn" class="primary-btn" hidden>👁 Reveal Sentence</button>
       </div>
 
       <div class="study-actions">
-        <button type="button" id="save-sent-btn" class="secondary-btn" title="Save active sentence to your Review Pile">⭐ Save</button>
-        <button type="button" id="translate-sent-btn" class="secondary-btn" title="Translate active sentence into English">🌐 Translate</button>
-        <button type="button" id="copy-parallel-btn" class="secondary-btn" title="Copy entire passage as alternating target/English lines">📋 Parallel</button>
-        <a id="google-translate-link" class="secondary-btn" href="#" target="_blank" rel="noopener noreferrer">Google ↗</a>
+        <button type="button" id="copy-parallel-btn" class="secondary-btn" title="Copy entire passage as alternating target/English lines">📋 Copy Parallel</button>
+        <a id="google-translate-link" class="secondary-btn" href="#" target="_blank" rel="noopener noreferrer">Google Translate ↗</a>
       </div>
+
+      <div id="wiki-source-bar" class="wiki-source-bar" hidden></div>
       <div id="tts-status" class="tts-status"></div>
     </section>
 
-    <!-- Collapsible Text Source Editor -->
+    <!-- Collapsible Text Source Drawer -->
     <details class="card drawer-card" id="source-drawer">
       <summary class="drawer-summary">
         <span>✏️ Text Source &amp; Paste</span>
@@ -123,9 +116,17 @@
        VIEW 4: SETTINGS (SwitchReader Colour-Coded Cards)
        ═══════════════════════════════════════════════════════════════ -->
   <main class="view-pane" id="view-settings" hidden>
-    <!-- 1. View & Typography (Per-Language) -->
+    <!-- 1. View & Typography (Per-Language + Theme Switcher) -->
     <section class="sr-card sec-view">
       <div class="sr-card-header">View &amp; Typography (<span id="settings-lang-label">French</span>)</div>
+      <div class="sr-theme-row">
+        <span>Theme</span>
+        <div class="theme-switcher" role="group" aria-label="Reader theme">
+          <button type="button" class="theme-btn active" data-theme-val="dark">Dark</button>
+          <button type="button" class="theme-btn" data-theme-val="light">Light</button>
+          <button type="button" class="theme-btn" data-theme-val="sepia">Sepia</button>
+        </div>
+      </div>
       <div class="sr-slider-row">
         <div class="sr-slider-top">
           <label for="font-size-slider">Font size</label>
@@ -220,33 +221,44 @@
       <button type="button" id="reset-btn" class="reset-btn">Reset language defaults</button>
     </section>
 
-    <!-- Build & Offline Status Stamp (SwitchReader Pattern) -->
+    <!-- Build & Offline Status Stamp -->
     <div class="build-footer">
-      <div id="build-stamp">ColourReader PWA · Build 2026-12-10d</div>
+      <div id="build-stamp">ColourReader PWA · Build 2026-12-11a</div>
       <div id="offline-status">Checking offline cache…</div>
     </div>
   </main>
 
   <!-- ═══════════════════════════════════════════════════════════════
-       FIXED BOTTOM NAVIGATION BAR (4 TABS)
+       FIXED BOTTOM NAVIGATION BAR (ICON-ONLY TABS)
        ═══════════════════════════════════════════════════════════════ -->
   <nav class="bottom-nav" aria-label="Primary navigation">
-    <button type="button" class="nav-tab" data-view="langs">
-      <span class="nav-icon">🌍</span>
-      <span class="nav-label">Languages</span>
+    <button type="button" class="nav-tab" data-view="langs" title="Languages" aria-label="Languages">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="2" y1="12" x2="22" y2="12"/>
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+      </svg>
     </button>
-    <button type="button" class="nav-tab active" data-view="reader">
-      <span class="nav-icon">📖</span>
-      <span class="nav-label">Reader</span>
+
+    <button type="button" class="nav-tab active" data-view="reader" title="Reader" aria-label="Reader">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+      </svg>
     </button>
-    <button type="button" class="nav-tab" data-view="pile">
-      <span class="nav-icon">⭐</span>
-      <span class="nav-label">Pile</span>
+
+    <button type="button" class="nav-tab" data-view="pile" title="Review Pile" aria-label="Review Pile">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+      </svg>
       <span class="pile-badge" id="nav-pile-badge" hidden>0</span>
     </button>
-    <button type="button" class="nav-tab" data-view="settings">
-      <span class="nav-icon">⚙️</span>
-      <span class="nav-label">Settings</span>
+
+    <button type="button" class="nav-tab" data-view="settings" title="Settings" aria-label="Settings">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
     </button>
   </nav>
 </div>
