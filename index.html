@@ -39,40 +39,60 @@
   </main>
 
   <!-- ═══════════════════════════════════════════════════════════════
-       VIEW 2: READER
+       VIEW 2: TRAINER READER (Option 3 Card + Hero Bar)
        ═══════════════════════════════════════════════════════════════ -->
   <main class="view-pane" id="view-reader">
     <section class="card reader-card-wrap" id="reader-touch-zone">
       <div id="blind-curtain" class="blind-curtain" hidden>
         <div class="blind-icon">🎧</div>
         <div class="blind-title">Blind Listening Mode (Full Curtain)</div>
-        <p class="blind-sub">Tap <strong>Listen</strong> or press Space to hear sentence <span id="blind-sent-num">1</span>, then reveal.</p>
+        <p class="blind-sub">Tap <strong>Listen</strong> below to hear sentence <span id="blind-sent-num">1</span>, then reveal.</p>
         <button type="button" id="reveal-all-btn" class="primary-btn">👁 Reveal All Text</button>
       </div>
 
-      <div id="rendered-output" class="reader-box"></div>
-      <div class="swipe-hint-bar">
-        <button type="button" id="prev-history-btn" class="ghost-link-btn" disabled>← Previous</button>
-        <span class="swipe-tip">Swipe ← new · Swipe → back</span>
-        <span id="tts-counter" class="tts-counter">0 / 0</span>
+      <div class="trainer-stage">
+        <button type="button" id="edge-prev-btn" class="edge-arrow edge-left" title="Previous text" aria-label="Previous text" disabled>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+
+        <div id="rendered-output" class="reader-box trainer-box"></div>
+
+        <button type="button" id="edge-next-btn" class="edge-arrow edge-right" title="New random" aria-label="New random">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+
+      <!-- Option 3 Hero Action Bar -->
+      <div class="hero-bar" id="hero-action-bar">
+        <button type="button" id="hero-reveal-btn" class="hero-sub" title="Reveal sentence" aria-label="Reveal sentence" hidden>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+
+        <button type="button" id="hero-trans-btn" class="hero-sub" title="Translate sentence" aria-label="Translate sentence">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </button>
+
+        <button type="button" id="hero-play-btn" class="hero-play" title="Listen" aria-label="Listen">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        </button>
+
+        <button type="button" id="hero-save-btn" class="hero-sub" title="Save to Review Pile" aria-label="Save to Review Pile">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </button>
+
+        <button type="button" id="hero-next-btn" class="hero-sub" title="Next sentence" aria-label="Next sentence">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+        </button>
       </div>
     </section>
 
-    <!-- Focused Content & Utility Controls -->
-    <section class="card tts-card">
-      <div class="quick-actions-row">
-        <button type="button" id="wiki-sent-btn" class="primary-btn" title="Fetch a single random Wikipedia sentence">🎯 Random Sent</button>
-        <button type="button" id="wiki-random-btn" class="secondary-btn" title="Fetch a cleaned multi-paragraph Wikipedia article">🎲 Random Article</button>
-      </div>
+    <!-- Clean 2-Button Random Fetch Row -->
+    <div class="quick-actions-row">
+      <button type="button" id="wiki-sent-btn" class="primary-btn" title="Fetch a single random Wikipedia sentence">🎯 Random Sent</button>
+      <button type="button" id="wiki-random-btn" class="secondary-btn" title="Fetch a cleaned multi-paragraph Wikipedia article">🎲 Random Article</button>
+    </div>
 
-      <div class="study-actions">
-        <button type="button" id="copy-parallel-btn" class="secondary-btn" title="Copy entire passage as alternating target/English lines">📋 Copy Parallel</button>
-        <a id="google-translate-link" class="secondary-btn" href="#" target="_blank" rel="noopener noreferrer">Google Translate ↗</a>
-      </div>
-
-      <div id="wiki-source-bar" class="wiki-source-bar" hidden></div>
-      <div id="tts-status" class="tts-status"></div>
-    </section>
+    <div id="tts-status" class="tts-status"></div>
 
     <!-- Collapsible Text Source Drawer -->
     <details class="card drawer-card" id="source-drawer">
@@ -116,7 +136,6 @@
        VIEW 4: SETTINGS (SwitchReader Colour-Coded Cards)
        ═══════════════════════════════════════════════════════════════ -->
   <main class="view-pane" id="view-settings" hidden>
-    <!-- 1. View & Typography (Per-Language + Theme Switcher) -->
     <section class="sr-card sec-view">
       <div class="sr-card-header">View &amp; Typography (<span id="settings-lang-label">French</span>)</div>
       <div class="sr-theme-row">
@@ -144,10 +163,10 @@
       <div class="sr-hint">Saved separately for each language so RTL &amp; CJK scripts can stay larger.</div>
     </section>
 
-    <!-- 2. Listening & Blind Mode -->
     <section class="sr-card sec-listening">
       <div class="sr-card-header">Listening &amp; Blind Mode</div>
       <div class="sr-select-row">
+              <div class="sr-select-row">
         <label for="tts-flow-mode">Playback mode</label>
         <select id="tts-flow-mode">
           <option value="step">Sentence-by-sentence (stop after each)</option>
@@ -182,7 +201,6 @@
       </label>
     </section>
 
-    <!-- 3. Layout & Structural Bumps -->
     <section class="sr-card sec-behaviour">
       <div class="sr-card-header">Layout &amp; Structural Bumps</div>
       <label class="sr-toggle-row">
@@ -206,7 +224,6 @@
       </div>
     </section>
 
-    <!-- 4. Colour Rules & Swatches -->
     <section class="sr-card sec-colour">
       <div class="sr-card-header">Colour Rules &amp; Swatches</div>
       <label class="sr-toggle-row">
@@ -221,23 +238,18 @@
       <button type="button" id="reset-btn" class="reset-btn">Reset language defaults</button>
     </section>
 
-    <!-- Build & Offline Status Stamp -->
     <div class="build-footer">
-      <div id="build-stamp">ColourReader PWA · Build 2026-12-11a</div>
+      <div id="build-stamp">ColourReader PWA · Build 2026-12-11c</div>
       <div id="offline-status">Checking offline cache…</div>
     </div>
   </main>
 
   <!-- ═══════════════════════════════════════════════════════════════
-       FIXED BOTTOM NAVIGATION BAR (ICON-ONLY TABS)
+       FIXED BOTTOM BAR: [ 1 / 1 ] · [ Reader ] · [ Pile ] · [ Settings ]
        ═══════════════════════════════════════════════════════════════ -->
   <nav class="bottom-nav" aria-label="Primary navigation">
-    <button type="button" class="nav-tab" data-view="langs" title="Languages" aria-label="Languages">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="10"/>
-        <line x1="2" y1="12" x2="22" y2="12"/>
-        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-      </svg>
+    <button type="button" id="session-trigger-btn" class="nav-tab session-counter-tab" title="Passage &amp; Session Options" aria-label="Passage and Session Options">
+      <span id="tts-counter" class="nav-counter-pill">1 / 1</span>
     </button>
 
     <button type="button" class="nav-tab active" data-view="reader" title="Reader" aria-label="Reader">
@@ -261,6 +273,38 @@
       </svg>
     </button>
   </nav>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     PASSAGE & SESSION OPTIONS MODAL SHEET (Triggered by 1 / 1)
+     ═══════════════════════════════════════════════════════════════ -->
+<div id="session-modal" class="sheet-backdrop" hidden>
+  <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="session-sheet-title">
+    <div class="sheet-top">
+      <span id="session-sheet-title">Passage &amp; Session</span>
+      <button type="button" id="close-session-btn" class="icon-btn small" aria-label="Close">✕</button>
+    </div>
+
+    <div class="sheet-group-label">Session History</div>
+    <div class="sheet-btn-row">
+      <button type="button" id="modal-prev-btn" class="secondary-btn" disabled>← Previous</button>
+      <button type="button" id="modal-next-btn" class="primary-btn">New Random →</button>
+    </div>
+
+    <div id="modal-wiki-section" hidden>
+      <div class="sheet-group-label">Source Article</div>
+      <a id="modal-wiki-link" class="sheet-action-link" href="#" target="_blank" rel="noopener noreferrer">
+        <span>📖 <strong id="modal-wiki-title">Open Wikipedia Article</strong></span>
+        <span>↗</span>
+      </a>
+    </div>
+
+    <div class="sheet-group-label">Tools</div>
+    <div class="sheet-stack">
+      <button type="button" id="copy-parallel-btn" class="secondary-btn sheet-full-btn">📋 Copy Parallel Text</button>
+      <a id="google-translate-link" class="secondary-btn sheet-full-btn" href="#" target="_blank" rel="noopener noreferrer">🌐 Open in Google Translate ↗</a>
+    </div>
+  </div>
 </div>
 
 <!-- Floating Selection Pill for Highlighted Words/Phrases -->

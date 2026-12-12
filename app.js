@@ -1,5 +1,5 @@
 (function() {
-  const APP_BUILD = "2026-12-11a";
+  const APP_BUILD = "2026-12-11d";
   const STORAGE_KEY = "colourreader-prefs-v1";
 
   const LANG_ACCENTS = {
@@ -20,14 +20,11 @@
     turkish: "#f97316"
   };
 
-  const SVG_ICONS = {
-    play: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
-    pause: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`,
-    eye: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
-    globe: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
-    star: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
-    check: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
-    next: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>`
+  const HERO_SVGS = {
+    play: `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+    pause: `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`,
+    star: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+    check: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
   };
 
   const ALL_LANGUAGES = {};
@@ -94,7 +91,7 @@
   let currentView = "reader";
   let availableVoices = [];
 
-  // TTS, Blind Listening, Swipe History & Per-Sentence Translation State
+  // TTS, Blind Listening, Session History & Wikipedia Source State
   let sentenceQueue = [];
   let currentSentIdx = 0;
   let ttsState = "idle";
@@ -103,7 +100,8 @@
   let fullCurtainRevealed = false;
   let sentenceTranslations = {};
   let lastWikiMode = "sentence"; // "sentence" | "article"
-  let textHistory = [];          // [{ text, wikiHtml }]
+  let textHistory = [];          // [{ text, wiki }]
+  let currentWikiSource = null;  // { title, url, subdomain } | null
 
   // DOM Elements
   const pageTitle = document.getElementById("page-title");
@@ -111,7 +109,8 @@
   const topSettingsBtn = document.getElementById("top-settings-btn");
   const viewReader = document.getElementById("view-reader");
   const readerTouchZone = document.getElementById("reader-touch-zone");
-  const prevHistoryBtn = document.getElementById("prev-history-btn");
+  const edgePrevBtn = document.getElementById("edge-prev-btn");
+  const edgeNextBtn = document.getElementById("edge-next-btn");
   const masterLabel = document.getElementById("master-label");
   const masterToggle = document.getElementById("master-toggle");
   const russianItalicsWrap = document.getElementById("russian-italics-wrap");
@@ -122,6 +121,23 @@
   const editorBlindMask = document.getElementById("editor-blind-mask");
   const navPileBadge = document.getElementById("nav-pile-badge");
   const pileTabBtn = document.querySelector('.nav-tab[data-view="pile"]');
+
+  // Option 3 Hero Bar Elements
+  const heroPlayBtn = document.getElementById("hero-play-btn");
+  const heroRevealBtn = document.getElementById("hero-reveal-btn");
+  const heroTransBtn = document.getElementById("hero-trans-btn");
+  const heroSaveBtn = document.getElementById("hero-save-btn");
+  const heroNextBtn = document.getElementById("hero-next-btn");
+
+  // Session Modal Sheet Elements (Triggered by 1 / 1)
+  const sessionTriggerBtn = document.getElementById("session-trigger-btn");
+  const sessionModal = document.getElementById("session-modal");
+  const closeSessionBtn = document.getElementById("close-session-btn");
+  const modalPrevBtn = document.getElementById("modal-prev-btn");
+  const modalNextBtn = document.getElementById("modal-next-btn");
+  const modalWikiSection = document.getElementById("modal-wiki-section");
+  const modalWikiLink = document.getElementById("modal-wiki-link");
+  const modalWikiTitle = document.getElementById("modal-wiki-title");
 
   // Per-Language Typography Elements
   const settingsLangLabel = document.getElementById("settings-lang-label");
@@ -216,7 +232,7 @@
     snapshotCurrentLangState(currentLangKey);
   });
 
-  // ── 4-Tab View Switching & Top Bar Navigation ───────────────
+  // ── View Switching & Top Bar Navigation ─────────────────────
   const VIEW_IDS = ["langs", "reader", "pile", "settings"];
 
   function switchView(viewName, pushHistory = true) {
@@ -267,6 +283,35 @@
       switchView("reader", false);
     }
   });
+
+  // ── Passage & Session Modal Sheet (Triggered by 1 / 1) ──────
+  function openSessionModal() {
+    if (!sessionModal) return;
+    if (modalPrevBtn) modalPrevBtn.disabled = textHistory.length === 0;
+    if (modalWikiSection && modalWikiLink && modalWikiTitle) {
+      if (currentWikiSource && currentWikiSource.url) {
+        modalWikiTitle.textContent = `${currentWikiSource.title} (${currentWikiSource.subdomain})`;
+        modalWikiLink.href = currentWikiSource.url;
+        modalWikiSection.hidden = false;
+      } else {
+        modalWikiSection.hidden = true;
+      }
+    }
+    updateGoogleTranslateHref();
+    sessionModal.hidden = false;
+  }
+
+  function closeSessionModal() {
+    if (sessionModal) sessionModal.hidden = true;
+  }
+
+  if (sessionTriggerBtn) sessionTriggerBtn.addEventListener("click", openSessionModal);
+  if (closeSessionBtn) closeSessionBtn.addEventListener("click", closeSessionModal);
+  if (sessionModal) {
+    sessionModal.addEventListener("click", e => {
+      if (e.target === sessionModal) closeSessionModal();
+    });
+  }
 
   // ── HTML & Text Formatting Helpers ──────────────────────────
   function escapeHtml(str) {
@@ -531,7 +576,8 @@
       });
     }
   }
-  // ── Per-Sentence Wrapper & Centered SVG Action Pill ─────────
+
+  // ── Per-Sentence Wrapper & Option 3 Hero Bar Sync ───────────
   function buildSentenceWrapperHtml(sIdx, innerHtml, doSentence) {
     const isActive = (sIdx === currentSentIdx);
     const isMasked = isSentenceMasked(sIdx);
@@ -540,86 +586,56 @@
 
     return `<span class="cr-sentence-wrap${bumpClass}" data-wrap-idx="${sIdx}">` +
       `<span class="cr-sentence${bumpClass}${isActive ? " active" : ""}${isMasked ? " masked" : ""}" data-sidx="${sIdx}">${innerHtml}</span>` +
-      `<span class="cr-pill-slot" data-pill-idx="${sIdx}"></span>` +
       `<span class="cr-inline-trans" data-trans-idx="${sIdx}"${savedTrans ? "" : " hidden"}>${savedTrans ? escapeHtml(savedTrans) : ""}</span>` +
       `</span>`;
   }
 
-  function renderContextualPill() {
-    renderedOutput.querySelectorAll(".cr-pill-slot").forEach(slot => {
-      slot.innerHTML = "";
-    });
+  function syncHeroActionBar() {
+    const hasSentences = sentenceQueue.length > 0;
 
-    if (sentenceQueue.length === 0) return;
-    const activeSlot = renderedOutput.querySelector(`.cr-pill-slot[data-pill-idx="${currentSentIdx}"]`);
-    if (!activeSlot) return;
+    if (heroPlayBtn) {
+      heroPlayBtn.disabled = !speechSupported || !hasSentences;
+      heroPlayBtn.innerHTML = (ttsState === "playing") ? HERO_SVGS.pause : HERO_SVGS.play;
+      heroPlayBtn.title = (ttsState === "playing") ? "Pause" : "Listen";
+    }
 
-    const pill = document.createElement("div");
-    pill.className = "cr-action-pill";
+    if (heroRevealBtn) {
+      heroRevealBtn.hidden = !hasSentences || !isSentenceMasked(currentSentIdx);
+    }
 
-    const playBtn = document.createElement("button");
-    playBtn.type = "button";
-    playBtn.className = "cr-pill-btn primary";
-    playBtn.innerHTML = (ttsState === "playing")
-      ? `${SVG_ICONS.pause}<span>Pause</span>`
-      : `${SVG_ICONS.play}<span>Listen</span>`;
-    playBtn.addEventListener("click", e => {
-      e.stopPropagation();
+    if (heroTransBtn) {
+      heroTransBtn.disabled = !hasSentences;
+    }
+
+    if (heroSaveBtn) {
+      heroSaveBtn.disabled = !hasSentences;
+      const isSaved = hasSentences && getCurrentPile().some(p => p.text === sentenceQueue[currentSentIdx].text.trim());
+      heroSaveBtn.innerHTML = isSaved ? HERO_SVGS.check : HERO_SVGS.star;
+      heroSaveBtn.classList.toggle("saved", isSaved);
+    }
+
+    if (heroNextBtn) {
+      heroNextBtn.disabled = !hasSentences || currentSentIdx >= sentenceQueue.length - 1;
+    }
+  }
+
+  if (heroPlayBtn) {
+    heroPlayBtn.addEventListener("click", () => {
       if (ttsState === "playing") pauseTts();
       else startQueueFrom(currentSentIdx);
     });
-    pill.appendChild(playBtn);
-
-    if (isSentenceMasked(currentSentIdx)) {
-      const revBtn = document.createElement("button");
-      revBtn.type = "button";
-      revBtn.className = "cr-pill-btn";
-      revBtn.innerHTML = `${SVG_ICONS.eye}<span>Reveal</span>`;
-      revBtn.addEventListener("click", e => {
-        e.stopPropagation();
-        revealSentenceAt(currentSentIdx);
-      });
-      pill.appendChild(revBtn);
-    }
-
-    const transBtn = document.createElement("button");
-    transBtn.type = "button";
-    transBtn.className = "cr-pill-btn";
-    transBtn.innerHTML = sentenceTranslations[currentSentIdx]
-      ? `${SVG_ICONS.globe}<span>Re-translate</span>`
-      : `${SVG_ICONS.globe}<span>Translate</span>`;
-    transBtn.addEventListener("click", e => {
-      e.stopPropagation();
-      translateSentenceAt(currentSentIdx);
-    });
-    pill.appendChild(transBtn);
-
-    const saveBtn = document.createElement("button");
-    saveBtn.type = "button";
-    saveBtn.className = "cr-pill-btn";
-    const isSaved = getCurrentPile().some(p => p.text === sentenceQueue[currentSentIdx].text.trim());
-    saveBtn.innerHTML = isSaved
-      ? `${SVG_ICONS.check}<span>Saved</span>`
-      : `${SVG_ICONS.star}<span>Save</span>`;
-    saveBtn.addEventListener("click", e => {
-      e.stopPropagation();
-      saveSentenceAt(currentSentIdx, saveBtn);
-    });
-    pill.appendChild(saveBtn);
-
-    if (currentSentIdx < sentenceQueue.length - 1) {
-      const nextBtn = document.createElement("button");
-      nextBtn.type = "button";
-      nextBtn.className = "cr-pill-btn";
-      nextBtn.innerHTML = `${SVG_ICONS.next}<span>Next</span>`;
-      nextBtn.addEventListener("click", e => {
-        e.stopPropagation();
-        stepSentence(1);
-      });
-      pill.appendChild(nextBtn);
-    }
-
-    activeSlot.appendChild(pill);
+  }
+  if (heroRevealBtn) {
+    heroRevealBtn.addEventListener("click", () => revealSentenceAt(currentSentIdx));
+  }
+  if (heroTransBtn) {
+    heroTransBtn.addEventListener("click", () => translateSentenceAt(currentSentIdx));
+  }
+  if (heroSaveBtn) {
+    heroSaveBtn.addEventListener("click", () => saveSentenceAt(currentSentIdx));
+  }
+  if (heroNextBtn) {
+    heroNextBtn.addEventListener("click", () => stepSentence(1));
   }
 
   function renderText() {
@@ -633,7 +649,7 @@
 
     renderedOutput.style.setProperty("--cr-indent", bumpIndentSlider.value + "em");
     renderedOutput.dir = lang.dir || "ltr";
-    renderedOutput.className = "reader-box" +
+    renderedOutput.className = "reader-box trainer-box" +
       (anyBump ? " bump-active" : "") +
       (lang.hasItalicToggle && russianItalicsToggle.checked ? " russian-italic" : "");
 
@@ -689,7 +705,7 @@
     if (ttsCounter) ttsCounter.textContent = `${currentDisplay} / ${total}`;
 
     syncBlindState();
-    renderContextualPill();
+    syncHeroActionBar();
     updateGoogleTranslateHref();
 
     if (scrollIntoView && total > 0) {
@@ -701,7 +717,6 @@
   }
 
   renderedOutput.addEventListener("click", event => {
-    if (event.target.closest(".cr-action-pill")) return;
     const span = event.target.closest(".cr-sentence");
     if (!span) return;
     const idx = parseInt(span.dataset.sidx, 10);
@@ -737,7 +752,6 @@
     gUrl.searchParams.set("op", "translate");
     googleLink.href = gUrl.toString();
   }
-
   // ── Crash-Proof Sentence-by-Sentence & Continuous TTS Engine ──
   function updateTtsButtons(state) {
     ttsState = state;
@@ -976,28 +990,22 @@
       if (!translated) throw new Error("No translation");
       sentenceTranslations[idx] = translated;
       slot.textContent = translated;
-      renderContextualPill();
     } catch (e) {
-      slot.innerHTML = `Could not fetch inline translation. Try <strong>Google Translate ↗</strong> below.`;
+      slot.innerHTML = `Could not fetch inline translation. Open <strong>1 / 1</strong> below for Google Translate.`;
     }
   }
 
-  async function saveCustomTextToPile(rawPhrase, knownTranslation, triggerBtn) {
+  async function saveCustomTextToPile(rawPhrase, knownTranslation) {
     const cleanText = rawPhrase.replace(/\s+/g, " ").trim();
     if (!cleanText) return;
 
     const pile = getCurrentPile();
     if (pile.some(p => p.text === cleanText)) {
-      if (triggerBtn) {
-        triggerBtn.innerHTML = `${SVG_ICONS.check}<span>Saved</span>`;
-      }
+      syncHeroActionBar();
       return;
     }
 
-    if (triggerBtn) {
-      triggerBtn.disabled = true;
-      triggerBtn.textContent = "⏳…";
-    }
+    if (heroSaveBtn) heroSaveBtn.disabled = true;
 
     let transText = knownTranslation || "";
     if (!transText) {
@@ -1019,23 +1027,23 @@
 
     savePrefs();
     renderPile();
-    renderContextualPill();
-
-    if (triggerBtn) {
-      triggerBtn.disabled = false;
-      triggerBtn.innerHTML = `${SVG_ICONS.check}<span>Saved</span>`;
-    }
+    syncHeroActionBar();
   }
 
-  async function saveSentenceAt(idx, pillSaveBtn) {
+  async function saveSentenceAt(idx) {
     const item = sentenceQueue[idx];
     if (!item || !item.text.trim()) return;
-    await saveCustomTextToPile(item.text.trim(), sentenceTranslations[idx] || "", pillSaveBtn);
+    await saveCustomTextToPile(item.text.trim(), sentenceTranslations[idx] || "");
   }
 
-  // ── Text History Stack (for Swipe Right / Previous) ─────────
+  // ── Session History Stack & Edge Chevrons ───────────────────
+  function syncHistoryControls() {
+    const hasPrev = textHistory.length > 0;
+    if (edgePrevBtn) edgePrevBtn.disabled = !hasPrev;
+    if (modalPrevBtn) modalPrevBtn.disabled = !hasPrev;
+  }
+
   function pushTextHistory() {
-    const wikiBar = document.getElementById("wiki-source-bar");
     const currentText = sourceEditor.value;
     if (!currentText.trim()) return;
     const top = textHistory[textHistory.length - 1];
@@ -1043,47 +1051,43 @@
 
     textHistory.push({
       text: currentText,
-      wikiHtml: (wikiBar && !wikiBar.hidden) ? wikiBar.innerHTML : ""
+      wiki: currentWikiSource ? Object.assign({}, currentWikiSource) : null
     });
     if (textHistory.length > 25) textHistory.shift();
-    updateHistoryBtn();
-  }
-
-  function updateHistoryBtn() {
-    if (prevHistoryBtn) {
-      prevHistoryBtn.disabled = textHistory.length === 0;
-    }
+    syncHistoryControls();
   }
 
   function restorePreviousText() {
     if (textHistory.length === 0) return;
     const prev = textHistory.pop();
-    updateHistoryBtn();
+    syncHistoryControls();
 
     stopTts(true);
     sentenceTranslations = {};
+    currentWikiSource = prev.wiki;
     sourceEditor.value = prev.text;
     ALL_LANGUAGES[currentLangKey].sample = prev.text;
     snapshotCurrentLangState(currentLangKey);
     renderText();
-
-    const wikiBar = document.getElementById("wiki-source-bar");
-    if (wikiBar) {
-      if (prev.wikiHtml) {
-        wikiBar.innerHTML = prev.wikiHtml;
-        wikiBar.hidden = false;
-      } else {
-        wikiBar.hidden = true;
-      }
-    }
 
     if (viewReader) {
       viewReader.scrollTo({ top: 0, behavior: "smooth" });
     }
   }
 
-  if (prevHistoryBtn) {
-    prevHistoryBtn.addEventListener("click", restorePreviousText);
+  if (edgePrevBtn) edgePrevBtn.addEventListener("click", restorePreviousText);
+  if (edgeNextBtn) edgeNextBtn.addEventListener("click", () => triggerWikiFetch(lastWikiMode === "sentence"));
+  if (modalPrevBtn) {
+    modalPrevBtn.addEventListener("click", () => {
+      restorePreviousText();
+      closeSessionModal();
+    });
+  }
+  if (modalNextBtn) {
+    modalNextBtn.addEventListener("click", () => {
+      closeSessionModal();
+      triggerWikiFetch(lastWikiMode === "sentence");
+    });
   }
 
   // ── Review Pile Management ──────────────────────────────────
@@ -1115,7 +1119,7 @@
     pileClearBtn.disabled = pile.length === 0;
 
     if (pile.length === 0) {
-      pileListEl.innerHTML = `<div class="pile-empty">No saved sentences for ${lang.name} yet.<br>Tap <strong>Save</strong> on any sentence in the Reader.</div>`;
+      pileListEl.innerHTML = `<div class="pile-empty">No saved sentences for ${lang.name} yet.<br>Tap the ⭐ button in the Reader to save sentences.</div>`;
       return;
     }
 
@@ -1176,6 +1180,7 @@
         pile.splice(idx, 1);
         savePrefs();
         renderPile();
+        syncHeroActionBar();
       });
       actions.appendChild(delBtn);
 
@@ -1190,7 +1195,7 @@
     pushTextHistory();
     stopTts(true);
     sentenceTranslations = {};
-    document.getElementById("wiki-source-bar").hidden = true;
+    currentWikiSource = null;
     const combined = pile.map(item => item.text).join("\n\n");
     sourceEditor.value = combined;
     ALL_LANGUAGES[currentLangKey].sample = combined;
@@ -1228,17 +1233,159 @@
     prefs.piles[currentLangKey] = [];
     savePrefs();
     renderPile();
+    syncHeroActionBar();
   });
+
+  // ── Wikipedia Fetcher (Declared before Init so Chevrons/Modal can call it) ──
+  const wikiArticleBtn = document.getElementById("wiki-random-btn");
+  const wikiSentBtn = document.getElementById("wiki-sent-btn");
+
+  const STOP_HEADINGS = /^(==+)\s*(liens externes|notes et références|notes|références|voir aussi|bibliographie|annexes|references|external links|see also|further reading|notes and references|bibliography|einzelnachweise|weblinks|literatur|siehe auch|enlaces externos|véase también|referencias|bibliografía|collegamenti esterni|note|bibliografia|voci correlate|ligações externas|referências|ver também|примечания|ссылки|литература|см\. также|外部リンク|脚注|参考文献|関連項目|외부 링크|각주|참고 문헌|같이 보기|وصلات خارجية|مراجع|انظر أيضًا|المصادر|ملاحظات|εξωτερικοί σύνδεσμοι|παραπομπές|δείτε επίσης|externa länkar|referenser|källor|se även|แหล่งข้อมูลอื่น|อ้างอิง|ดูเพิ่ม|dış bağlantılar|kaynakça|ayrıca bakınız|notlar|cyfeiriadau|dolenni allanol|gweler hefyd)\s*\1/i;
+
+  function isDisambiguationOrList(title, text) {
+    if (/\((homonymie|disambiguation|begriffsklärung|desambiguación|disambigua|desambiguação|значения)\)/i.test(title)) {
+      return true;
+    }
+    const semiCount = (text.match(/;/g) || []).length;
+    if (semiCount >= 2) return true;
+    return false;
+  }
+
+  function cleanWikipediaText(raw) {
+    const lines = raw.split(/\r?\n/);
+    const kept = [];
+
+    for (let i = 0; i < lines.length; i++) {
+      const trimmed = lines[i].trim();
+      if (STOP_HEADINGS.test(trimmed)) break;
+      if (/^(Portail d|Portal:|Categoría:|Catégorie:|Kategorie:)/i.test(trimmed)) continue;
+
+      const headingMatch = trimmed.match(/^=+\s*(.*?)\s*=+$/);
+      if (headingMatch) {
+        const titleText = headingMatch[1].trim();
+        let nextNonEmpty = "";
+        for (let j = i + 1; j < lines.length; j++) {
+          if (lines[j].trim()) { nextNonEmpty = lines[j].trim(); break; }
+        }
+
+        if (titleText && nextNonEmpty && !/^=+.*=+$/.test(nextNonEmpty) && !STOP_HEADINGS.test(nextNonEmpty)) {
+          kept.push(titleText + ".");
+        }
+      } else {
+        kept.push(lines[i]);
+      }
+    }
+
+    return kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
+
+  async function fetchWikipediaData(subdomain, singleSentenceOnly) {
+    const wikiHost = [subdomain, "wikipedia", "org"].join(".");
+    const isCompactScript = ["ja", "zh", "ko", "th"].includes(subdomain);
+    const minLen = singleSentenceOnly ? (isCompactScript ? 18 : 50) : (isCompactScript ? 80 : 200);
+
+    for (let attempt = 0; attempt < 6; attempt++) {
+      try {
+        const apiUrl = new URL("https://" + wikiHost + "/w/api.php");
+        apiUrl.searchParams.set("action", "query");
+        apiUrl.searchParams.set("generator", "random");
+        apiUrl.searchParams.set("grnnamespace", "0");
+        apiUrl.searchParams.set("prop", "extracts|info");
+        apiUrl.searchParams.set("inprop", "url");
+        apiUrl.searchParams.set("explaintext", "1");
+        if (singleSentenceOnly) {
+          apiUrl.searchParams.set("exintro", "1");
+          apiUrl.searchParams.set("exsentences", "1");
+        } else {
+          apiUrl.searchParams.set("exchars", "2400");
+        }
+        apiUrl.searchParams.set("format", "json");
+        apiUrl.searchParams.set("origin", "*");
+
+        const res = await fetch(apiUrl.toString());
+        if (!res.ok) continue;
+        const data = await res.json();
+        const pages = data && data.query && data.query.pages;
+        if (!pages) continue;
+
+        const pageId = Object.keys(pages)[0];
+        const page = pages[pageId];
+        const cleaned = cleanWikipediaText(page.extract || "");
+
+        if (isDisambiguationOrList(page.title || "", cleaned) && attempt < 5) {
+          continue;
+        }
+
+        if (cleaned.length >= minLen || attempt === 5) {
+          return {
+            title: page.title || "Random Article",
+            text: cleaned,
+            url: page.fullurl || `https://${wikiHost}/wiki/${encodeURIComponent(page.title || "")}`
+          };
+        }
+      } catch (e) {
+        if (attempt === 5) throw e;
+      }
+    }
+    throw new Error("No extract found");
+  }
+
+  let wikiFetching = false;
+
+  async function triggerWikiFetch(singleSentenceOnly) {
+    if (wikiFetching) return;
+    wikiFetching = true;
+    lastWikiMode = singleSentenceOnly ? "sentence" : "article";
+
+    const lang = ALL_LANGUAGES[currentLangKey];
+    const wikiSubdomain = (lang.langCode || "en").split("-")[0].toLowerCase();
+    const activeBtn = singleSentenceOnly ? wikiSentBtn : wikiArticleBtn;
+    const origLabel = activeBtn ? activeBtn.textContent : "";
+
+    if (wikiArticleBtn) wikiArticleBtn.disabled = true;
+    if (wikiSentBtn) wikiSentBtn.disabled = true;
+    if (edgeNextBtn) edgeNextBtn.disabled = true;
+    if (activeBtn) activeBtn.textContent = "⏳ Fetching…";
+
+    try {
+      const article = await fetchWikipediaData(wikiSubdomain, singleSentenceOnly);
+      if (!article.text) throw new Error("Empty article");
+
+      pushTextHistory();
+      stopTts(true);
+      sentenceTranslations = {};
+      currentWikiSource = {
+        title: article.title,
+        url: article.url,
+        subdomain: wikiSubdomain
+      };
+
+      sourceEditor.value = article.text;
+      ALL_LANGUAGES[currentLangKey].sample = article.text;
+      snapshotCurrentLangState(currentLangKey);
+      renderText();
+
+      if (viewReader) {
+        viewReader.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    } catch (err) {
+      alert(`Could not fetch from Wikipedia for ${lang.name}. Please check your internet connection and try again.`);
+    } finally {
+      wikiFetching = false;
+      if (wikiArticleBtn) wikiArticleBtn.disabled = false;
+      if (wikiSentBtn) wikiSentBtn.disabled = false;
+      if (edgeNextBtn) edgeNextBtn.disabled = false;
+      if (activeBtn) activeBtn.textContent = origLabel;
+    }
+  }
 
   // ── Language Selection & Init ───────────────────────────────
   function selectLanguage(key, switchToReader = false) {
     stopTts(true);
     sentenceTranslations = {};
     textHistory = [];
-    updateHistoryBtn();
-
-    const wikiBar = document.getElementById("wiki-source-bar");
-    if (wikiBar) wikiBar.hidden = true;
+    currentWikiSource = null;
+    syncHistoryControls();
 
     currentLangKey = key;
     prefs.currentLang = key;
@@ -1341,7 +1488,7 @@
       pushTextHistory();
       stopTts(true);
       sentenceTranslations = {};
-      document.getElementById("wiki-source-bar").hidden = true;
+      currentWikiSource = null;
       sourceEditor.value = "";
       ALL_LANGUAGES[currentLangKey].sample = "";
       snapshotCurrentLangState(currentLangKey);
@@ -1353,7 +1500,7 @@
       pushTextHistory();
       stopTts(true);
       sentenceTranslations = {};
-      document.getElementById("wiki-source-bar").hidden = true;
+      currentWikiSource = null;
       const defSample = DEFAULT_STATES[currentLangKey].sample;
       sourceEditor.value = defSample;
       ALL_LANGUAGES[currentLangKey].sample = defSample;
@@ -1377,6 +1524,7 @@
     sourceEditor.addEventListener("input", () => {
       stopTts(false);
       sentenceTranslations = {};
+      currentWikiSource = null;
       ALL_LANGUAGES[currentLangKey].sample = sourceEditor.value;
       snapshotCurrentLangState(currentLangKey);
       renderText();
@@ -1385,6 +1533,7 @@
     document.getElementById("reset-btn").addEventListener("click", () => {
       stopTts(true);
       sentenceTranslations = {};
+      currentWikiSource = null;
       const lang = ALL_LANGUAGES[currentLangKey];
       const def = DEFAULT_STATES[currentLangKey];
       const typo = defaultTypographyFor(currentLangKey);
@@ -1404,156 +1553,13 @@
       applyTypographyFor(currentLangKey);
       sourceEditor.value = lang.sample;
       snapshotCurrentLangState(currentLangKey);
-
       renderRules();
       renderText();
       renderPile();
     });
 
-    // ── Wikipedia Markup Cleaner & Resilient Fetcher ────────────
-    const wikiArticleBtn = document.getElementById("wiki-random-btn");
-    const wikiSentBtn = document.getElementById("wiki-sent-btn");
-    const wikiSourceBar = document.getElementById("wiki-source-bar");
-
-    const STOP_HEADINGS = /^(==+)\s*(liens externes|notes et références|notes|références|voir aussi|bibliographie|annexes|references|external links|see also|further reading|notes and references|bibliography|einzelnachweise|weblinks|literatur|siehe auch|enlaces externos|véase también|referencias|bibliografía|collegamenti esterni|note|bibliografia|voci correlate|ligações externas|referências|ver também|примечания|ссылки|литература|см\. также|外部リンク|脚注|参考文献|関連項目|외부 링크|각주|참고 문헌|같이 보기|وصلات خارجية|مراجع|انظر أيضًا|المصادر|ملاحظات|εξωτερικοί σύνδεσμοι|παραπομπές|δείτε επίσης|externa länkar|referenser|källor|se även|แหล่งข้อมูลอื่น|อ้างอิง|ดูเพิ่ม|dış bağlantılar|kaynakça|ayrıca bakınız|notlar|cyfeiriadau|dolenni allanol|gweler hefyd)\s*\1/i;
-
-    function isDisambiguationOrList(title, text) {
-      if (/\((homonymie|disambiguation|begriffsklärung|desambiguación|disambigua|desambiguação|значения)\)/i.test(title)) {
-        return true;
-      }
-      const semiCount = (text.match(/;/g) || []).length;
-      if (semiCount >= 2) return true;
-      return false;
-    }
-
-    function cleanWikipediaText(raw) {
-      const lines = raw.split(/\r?\n/);
-      const kept = [];
-
-      for (let i = 0; i < lines.length; i++) {
-        const trimmed = lines[i].trim();
-        if (STOP_HEADINGS.test(trimmed)) break;
-        if (/^(Portail d|Portal:|Categoría:|Catégorie:|Kategorie:)/i.test(trimmed)) continue;
-
-        const headingMatch = trimmed.match(/^=+\s*(.*?)\s*=+$/);
-        if (headingMatch) {
-          const titleText = headingMatch[1].trim();
-          let nextNonEmpty = "";
-          for (let j = i + 1; j < lines.length; j++) {
-            if (lines[j].trim()) { nextNonEmpty = lines[j].trim(); break; }
-          }
-
-          if (titleText && nextNonEmpty && !/^=+.*=+$/.test(nextNonEmpty) && !STOP_HEADINGS.test(nextNonEmpty)) {
-            kept.push(titleText + ".");
-          }
-        } else {
-          kept.push(lines[i]);
-        }
-      }
-
-      return kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
-    }
-
-    async function fetchWikipediaData(subdomain, singleSentenceOnly) {
-      const wikiHost = [subdomain, "wikipedia", "org"].join(".");
-      const isCompactScript = ["ja", "zh", "ko", "th"].includes(subdomain);
-      const minLen = singleSentenceOnly ? (isCompactScript ? 18 : 50) : (isCompactScript ? 80 : 200);
-
-      for (let attempt = 0; attempt < 6; attempt++) {
-        try {
-          const apiUrl = new URL("https://" + wikiHost + "/w/api.php");
-          apiUrl.searchParams.set("action", "query");
-          apiUrl.searchParams.set("generator", "random");
-          apiUrl.searchParams.set("grnnamespace", "0");
-          apiUrl.searchParams.set("prop", "extracts|info");
-          apiUrl.searchParams.set("inprop", "url");
-          apiUrl.searchParams.set("explaintext", "1");
-          if (singleSentenceOnly) {
-            apiUrl.searchParams.set("exintro", "1");
-            apiUrl.searchParams.set("exsentences", "1");
-          } else {
-            apiUrl.searchParams.set("exchars", "2400");
-          }
-          apiUrl.searchParams.set("format", "json");
-          apiUrl.searchParams.set("origin", "*");
-
-          const res = await fetch(apiUrl.toString());
-          if (!res.ok) continue;
-          const data = await res.json();
-          const pages = data && data.query && data.query.pages;
-          if (!pages) continue;
-
-          const pageId = Object.keys(pages)[0];
-          const page = pages[pageId];
-          const cleaned = cleanWikipediaText(page.extract || "");
-
-          if (isDisambiguationOrList(page.title || "", cleaned) && attempt < 5) {
-            continue;
-          }
-
-          if (cleaned.length >= minLen || attempt === 5) {
-            return {
-              title: page.title || "Random Article",
-              text: cleaned,
-              url: page.fullurl || `https://${wikiHost}/wiki/${encodeURIComponent(page.title || "")}`
-            };
-          }
-        } catch (e) {
-          if (attempt === 5) throw e;
-        }
-      }
-      throw new Error("No extract found");
-    }
-
-    let wikiFetching = false;
-
-    async function triggerWikiFetch(singleSentenceOnly) {
-      if (wikiFetching) return;
-      wikiFetching = true;
-      lastWikiMode = singleSentenceOnly ? "sentence" : "article";
-
-      const lang = ALL_LANGUAGES[currentLangKey];
-      const wikiSubdomain = (lang.langCode || "en").split("-")[0].toLowerCase();
-      const activeBtn = singleSentenceOnly ? wikiSentBtn : wikiArticleBtn;
-      const origLabel = activeBtn.textContent;
-
-      wikiArticleBtn.disabled = true;
-      wikiSentBtn.disabled = true;
-      activeBtn.textContent = "⏳ Fetching…";
-
-      try {
-        const article = await fetchWikipediaData(wikiSubdomain, singleSentenceOnly);
-        if (!article.text) throw new Error("Empty article");
-
-        pushTextHistory();
-        stopTts(true);
-        sentenceTranslations = {};
-
-        sourceEditor.value = article.text;
-        ALL_LANGUAGES[currentLangKey].sample = article.text;
-        snapshotCurrentLangState(currentLangKey);
-        renderText();
-
-        wikiSourceBar.innerHTML =
-          `<span>📖 Wikipedia (${wikiSubdomain}): <strong>${escapeHtml(article.title)}</strong></span>` +
-          `<a class="wiki-read-btn" href="${escapeHtml(article.url)}" target="_blank" rel="noopener noreferrer">Open ↗</a>`;
-        wikiSourceBar.hidden = false;
-
-        if (viewReader) {
-          viewReader.scrollTo({ top: 0, behavior: "smooth" });
-        }
-      } catch (err) {
-        alert(`Could not fetch from Wikipedia for ${lang.name}. Please check your internet connection and try again.`);
-      } finally {
-        wikiFetching = false;
-        wikiArticleBtn.disabled = false;
-        wikiSentBtn.disabled = false;
-        activeBtn.textContent = origLabel;
-      }
-    }
-
-    wikiSentBtn.addEventListener("click", () => triggerWikiFetch(true));
-    wikiArticleBtn.addEventListener("click", () => triggerWikiFetch(false));
+    if (wikiSentBtn) wikiSentBtn.addEventListener("click", () => triggerWikiFetch(true));
+    if (wikiArticleBtn) wikiArticleBtn.addEventListener("click", () => triggerWikiFetch(false));
 
     // ── Swipe Left (New Random) & Swipe Right (Previous) ────────
     if (readerTouchZone) {
@@ -1604,7 +1610,7 @@
         translateSentenceAt(currentSentIdx);
       } else if (e.key.toLowerCase() === "s") {
         e.preventDefault();
-        saveSentenceAt(currentSentIdx, null);
+        saveSentenceAt(currentSentIdx);
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
         stepSentence(1);
@@ -1613,8 +1619,7 @@
         stepSentence(-1);
       }
     });
-
-    // ── Copy / Share Full Parallel Text ─────────────────────────
+    // ── Copy / Share Full Parallel Text (Inside Session Sheet) ──
     const copyParallelBtn = document.getElementById("copy-parallel-btn");
 
     copyParallelBtn.addEventListener("click", async () => {
@@ -1656,6 +1661,7 @@
           const engLine = sentenceTranslations[idx] || "[Translation unavailable]";
           return `${targetLine}\n${engLine}`;
         }).join("\n\n");
+
         await navigator.clipboard.writeText(parallelLines);
         copyParallelBtn.textContent = "✓ Copied!";
       } catch (err) {
@@ -1691,7 +1697,6 @@
         : range.commonAncestorContainer.parentElement;
 
       if (!containerEl || !renderedOutput.contains(containerEl) ||
-          containerEl.closest(".cr-action-pill") ||
           containerEl.closest(".cr-inline-trans") ||
           containerEl.closest(".cr-sentence.masked")) {
         hideSelectionPill();
@@ -1724,7 +1729,7 @@
       const phrase = currentSelectedPhrase;
       hideSelectionPill();
       window.getSelection().removeAllRanges();
-      await saveCustomTextToPile(phrase, "", null);
+      await saveCustomTextToPile(phrase, "");
     });
 
     selTransBtn.addEventListener("click", async e => {
@@ -1764,7 +1769,7 @@
         if (!droppedText) return;
         hideSelectionPill();
         if (window.getSelection()) window.getSelection().removeAllRanges();
-        await saveCustomTextToPile(droppedText, "", null);
+        await saveCustomTextToPile(droppedText, "");
         switchView("pile", true);
       });
     }
@@ -1822,10 +1827,3 @@
   window.addEventListener("pagehide", () => cancelEngineOnly());
   init();
 })();
-
-
-
-
-
-
-

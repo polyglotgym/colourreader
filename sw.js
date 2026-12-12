@@ -1,4 +1,4 @@
-const BUILD = "2026-12-11a";
+const BUILD = "2026-12-11d";
 const CACHE = "colourreader-" + BUILD;
 
 const REQUIRED = [
